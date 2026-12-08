@@ -5,6 +5,10 @@ and ceramic antenna**. The firmware uses a 72 × 40 visible OLED area, the BOOT
 button, an LED, and an external passive buzzer. Version 6.4 adds up to 16 dated
 reminders with messages of up to 32 printable ASCII characters.
 
+<img src="assets/esp32-c3-supermini-oled-board.jpg" alt="ESP32-C3 SuperMini with built-in 0.42-inch OLED, front view" width="240">
+
+*Board-only reference image adapted from the supplied product photo.*
+
 **[Open the GemaLight Reminders web app](https://led-boy.github.io/gemalight-reminders/)**
 
 ## Install the firmware
