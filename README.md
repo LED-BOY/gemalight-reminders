@@ -19,10 +19,10 @@ reminders with messages of up to 32 printable ASCII characters.
    before compiling. This avoids the startup low-battery check on an
    unconnected ADC input.
 4. Select **ESP32C3 Dev Module**, choose the clock's USB port, and set **Tools →
-   Partition Scheme → Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)**.
-5. Upload the first 6.4 build over USB so the new partition table is installed.
-   The clock's Wi-Fi setup portal supports subsequent OTA updates. Set the
-   date and time manually or let the clock synchronize them over Wi-Fi.
+   Partition Scheme → RainMaker 4MB**. This layout includes two OTA app slots.
+5. Use USB if switching to the RainMaker partition layout. Once that layout
+   is installed, the clock's Wi-Fi setup portal can be used for subsequent
+   OTA updates. Set the date and time manually or synchronize them over Wi-Fi.
 
 ## Sync reminders
 
