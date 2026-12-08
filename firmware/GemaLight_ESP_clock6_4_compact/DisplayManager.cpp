@@ -92,24 +92,24 @@ void DisplayManager::drawTimerIcon(int x) {
   static const uint8_t hourglass[] = {0x1F,0x0A,0x04,0x04,0x0A,0x11,0x1F};
   u8g2.drawXBMP(x, yOffset, 5, 7, hourglass);
 }
-void DisplayManager::drawSyncCount(int x, uint16_t count) {
+void DisplayManager::drawReminderCount(int x, uint8_t count) {
   // Opposing curved arrows, matching the reference at the glass's scale.
   static const uint8_t sync[] = {0x1C,0x42,0xE1,0x87,0x42,0x20,0x1C};
   u8g2.drawXBMP(x, yOffset, 8, 7, sync);
-  char value[3];
-  snprintf(value, sizeof(value), "%u", (unsigned)min(count, (uint16_t)99));
+  char value[4];
+  snprintf(value, sizeof(value), "%u", static_cast<unsigned>(count));
   u8g2.setFont(u8g2_font_6x10_tf);
   u8g2.drawStr(x + 9, yOffset + 7, value);
 }
 
 void DisplayManager::showClock(int h, int m, const char* dateStr,
     bool connected, bool alarmOn, bool alarmOneTime, bool timerOn,
-    uint16_t syncCount) {
+    uint8_t reminderCount) {
   u8g2.clearBuffer();
   drawBatteryIcon();
   if (timerOn) drawTimerIcon(xOffset + 17);
   if (alarmOn) drawAlarmIcon(xOffset + 24, alarmOneTime);
-  drawSyncCount(xOffset + 38, syncCount);
+  if (reminderCount) drawReminderCount(xOffset + 38, reminderCount);
   drawWifiIcon(connected);
 
   // Main clock deliberately has hours and minutes only.
@@ -348,7 +348,8 @@ void DisplayManager::showReminderSync(uint32_t pin) {
   u8g2.clearBuffer();
   textLine("REMINDER SYNC", 7, true, u8g2_font_4x6_tf);
   textLine(code, 26, true, u8g2_font_10x20_tr);
-  textLine("BOOT to cancel", 39, true, u8g2_font_4x6_tf);
+  textLine("Tap to cancel", 33, true, u8g2_font_4x6_tf);
+  textLine("Hold 5s to clear", 39, true, u8g2_font_4x6_tf);
   u8g2.sendBuffer();
 }
 

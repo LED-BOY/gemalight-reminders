@@ -10,6 +10,9 @@ const save = document.querySelector('#save');
 const cancel = document.querySelector('#cancel');
 const editorStatus = document.querySelector('#editor-status');
 const sync = document.querySelector('#sync');
+const clearAll = document.querySelector('#clear-all');
+const clearDialog = document.querySelector('#clear-dialog');
+const confirmClear = document.querySelector('#confirm-clear');
 const syncStatus = document.querySelector('#sync-status');
 const list = document.querySelector('#reminders');
 const count = document.querySelector('#count');
@@ -109,7 +112,9 @@ function render() {
   cancel.hidden = !editing;
   count.textContent = `${reminders.length} / ${CAPACITY}`;
   empty.hidden = ordered.length > 0;
-  sync.disabled = syncing || !bluetoothAvailable || Boolean(editing);
+  const unavailable = syncing || !bluetoothAvailable;
+  sync.disabled = unavailable || Boolean(editing) || reminders.length === 0;
+  clearAll.disabled = unavailable;
 }
 
 editor.addEventListener('submit', event => {
@@ -132,8 +137,7 @@ editor.addEventListener('submit', event => {
 
 cancel.addEventListener('click', resetEditor);
 
-sync.addEventListener('click', async () => {
-  if (!reminders.length && !window.confirm('Clear all scheduled reminders on the clock?')) return;
+async function sendReminders(entries, clearing = false) {
   syncing = true;
   render();
   announce(syncStatus, 'Choose GemaLight in the Bluetooth device list.');
@@ -144,9 +148,16 @@ sync.addEventListener('click', async () => {
     const server = await device.gatt.connect();
     const service = await server.getPrimaryService(SERVICE);
     const characteristic = await service.getCharacteristic(TRANSFER);
-    const { saved, skipped } = await upload(characteristic, reminders);
-    const summary = saved === 1 ? '1 reminder synced.' : `${saved} reminders synced.`;
-    announce(syncStatus, skipped ? `${summary} Skipped ${skipped} past entries.` : summary);
+    const { saved, skipped } = await upload(characteristic, entries);
+    if (clearing) {
+      announce(editorStatus, '');
+      store([]);
+      resetEditor();
+      announce(syncStatus, 'All reminders cleared.');
+    } else {
+      const summary = saved === 1 ? '1 reminder synced.' : `${saved} reminders synced.`;
+      announce(syncStatus, skipped ? `${summary} Skipped ${skipped} past entries.` : summary);
+    }
   } catch (error) {
     const message = error.name === 'NotFoundError'
       ? 'No clock selected. Open Reminder Sync on the clock and try again.'
@@ -159,6 +170,13 @@ sync.addEventListener('click', async () => {
     syncing = false;
     render();
   }
+}
+
+sync.addEventListener('click', () => sendReminders(reminders));
+clearAll.addEventListener('click', () => clearDialog.showModal());
+confirmClear.addEventListener('click', () => {
+  clearDialog.close();
+  return sendReminders([], true);
 });
 
 reminders = load();

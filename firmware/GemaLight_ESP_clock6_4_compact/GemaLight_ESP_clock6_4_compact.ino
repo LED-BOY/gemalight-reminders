@@ -13,6 +13,8 @@ enum ResetChoice : uint8_t {
 };
 
 constexpr uint32_t RESTORE_SETTINGS_HOLD_MS = 5000;
+constexpr uint32_t CLEAR_REMINDERS_HOLD_MS = 5000;
+constexpr uint32_t CLEAR_REMINDERS_NOTICE_MS = 2000;
 
 // ---------------- Configuración ----------------
 uint8_t brightlevel = DEFAULT_BRIGHTNESS;
@@ -90,8 +92,11 @@ bool timerAlarmOutputOn = false;
 bool reminderAlertActive = false;
 bool reminderAlertButtonArmed = false;
 uint32_t reminderAlertReleaseMs = 0;
-uint32_t reminderSyncReleaseMs = 0;
-bool reminderSyncButtonArmed = false;
+bool reminderSyncRawDown = false;
+bool reminderSyncButtonDown = false;
+uint32_t reminderSyncButtonChangedMs = 0;
+uint32_t reminderSyncHoldStartedMs = 0;
+uint32_t reminderClearNoticeMs = 0;
 bool flashlightActive = false;
 bool flashlightSOS = false;
 bool flashlightButtonRawDown = false;
@@ -398,7 +403,7 @@ void wakeUpSequence(struct tm &timeinfo) {
     display.showClock(
       timeinfo.tm_hour, timeinfo.tm_min, dateStr, wifiConnected,
       alarmEnabled, alarmOneTime, customAwakeUntilUs > esp_timer_get_time(),
-      numberOfSyncs);
+      Reminders::count());
     lastClockDisplayedSecond = timeinfo.tm_sec;
   } else {
     display.showMessage("NO TIME");
@@ -1116,8 +1121,10 @@ void enterMenuItem() {
       setCpuFrequencyMhz(CPU_FREQ_MAX);
       uint32_t pin = 0;
       if (Reminders::startSync(pin)) {
-        reminderSyncReleaseMs = 0;
-        reminderSyncButtonArmed = false;
+        reminderSyncRawDown = gpio_get_level((gpio_num_t)BUTTON) == 0;
+        reminderSyncButtonDown = reminderSyncRawDown;
+        reminderSyncButtonChangedMs = millis();
+        reminderSyncHoldStartedMs = 0;
         display.showReminderSync(pin);
       } else {
         setCpuFrequencyMhz(CPU_FREQ_MIN);
@@ -1789,6 +1796,7 @@ void stopTimerAlarm() {
 
 void startTimerAlarm(uint32_t nowMs, bool countdown = false, const char* message = nullptr) {
   Reminders::stopSync();
+  reminderClearNoticeMs = 0;
   reminderAlertActive = message != nullptr;
   reminderAlertButtonArmed = gpio_get_level((gpio_num_t)BUTTON) != 0;
   reminderAlertReleaseMs = 0;
@@ -2074,7 +2082,7 @@ void setup() {
     display.showClock(
       timeinfo.tm_hour, timeinfo.tm_min, dateStr, wifiConnected,
       alarmEnabled, alarmOneTime, customAwakeUntilUs > esp_timer_get_time(),
-      numberOfSyncs);
+      Reminders::count());
 
   } else {
     // 🔥 opcional: mostrar error claro
@@ -2088,6 +2096,61 @@ void setup() {
 // =======================================================
 // Loop
 // =======================================================
+void finishReminderSync(bool clearSchedule) {
+  // Close the transfer before clearing so an in-flight sync cannot refill the list.
+  Reminders::stopSync();
+  setCpuFrequencyMhz(CPU_FREQ_MIN);
+  const bool down = gpio_get_level((gpio_num_t)BUTTON) == 0;
+  wakeButtonReleasePending = down;
+  wakeButtonReleasedMs = 0;
+  buttonWasDown = down;
+  menuLastPressMs = millis();
+  wakeStartUs = esp_timer_get_time();
+  if (clearSchedule) {
+    display.showMessage(Reminders::clear() ? "All reminders cleared" : "Clear failed");
+    reminderClearNoticeMs = millis();
+  } else {
+    showClockScreen();
+  }
+}
+
+void handleReminderSync(uint32_t nowMs) {
+  const bool down = gpio_get_level((gpio_num_t)BUTTON) == 0;
+  if (down != reminderSyncRawDown) {
+    reminderSyncRawDown = down;
+    reminderSyncButtonChangedMs = nowMs;
+  }
+
+  if (down != reminderSyncButtonDown &&
+      nowMs - reminderSyncButtonChangedMs >= MENU_DEBOUNCE_MS) {
+    reminderSyncButtonDown = down;
+    if (down) {
+      reminderSyncHoldStartedMs = reminderSyncButtonChangedMs;
+    } else if (reminderSyncHoldStartedMs != 0) {
+      finishReminderSync(reminderSyncButtonChangedMs - reminderSyncHoldStartedMs >=
+                         CLEAR_REMINDERS_HOLD_MS);
+      return;
+    }
+  }
+
+  if (down && reminderSyncHoldStartedMs != 0 &&
+      nowMs - reminderSyncHoldStartedMs >= CLEAR_REMINDERS_HOLD_MS) {
+    finishReminderSync(true);
+    return;
+  }
+
+  switch (Reminders::updateSync(reminderClockTime())) {
+    case Reminders::SyncUpdate::Saved:
+      display.showMessage("Sync OK");
+      break;
+    case Reminders::SyncUpdate::Finished:
+      if (reminderSyncHoldStartedMs == 0) finishReminderSync(false);
+      break;
+    case Reminders::SyncUpdate::Waiting:
+      break;
+  }
+}
+
 void loop() {
 
   // Capture Enter before OLED transfers, battery saves, or other work.
@@ -2115,23 +2178,19 @@ void loop() {
   if (ringDueReminder()) return;
 
   if (Reminders::syncing()) {
-    const uint32_t nowMs = millis();
-    const bool down = gpio_get_level((gpio_num_t)BUTTON) == 0;
-    if (down) reminderSyncReleaseMs = 0;
-    else if (reminderSyncReleaseMs == 0) reminderSyncReleaseMs = nowMs;
-    else if (nowMs - reminderSyncReleaseMs >= WAKE_BUTTON_RELEASE_DEBOUNCE_MS)
-      reminderSyncButtonArmed = true;
-    if (!Reminders::updateSync(reminderClockTime()) || (down && reminderSyncButtonArmed)) {
-      Reminders::stopSync();
-      setCpuFrequencyMhz(CPU_FREQ_MIN);
-      wakeButtonReleasePending = down;
-      wakeButtonReleasedMs = 0;
-      buttonWasDown = down;
-      wakeStartUs = esp_timer_get_time();
-      showClockScreen();
-    }
+    handleReminderSync(millis());
     delay(10);
     return;
+  }
+
+  if (reminderClearNoticeMs != 0) {
+    if (millis() - reminderClearNoticeMs < CLEAR_REMINDERS_NOTICE_MS) {
+      delay(10);
+      return;
+    }
+    reminderClearNoticeMs = 0;
+    wakeStartUs = nowUs;
+    showClockScreen();
   }
 
   if (flashlightActive) {

@@ -159,6 +159,16 @@ void load() {
   }
 }
 
+uint8_t count() { return scheduleCount; }
+
+bool clear() {
+  const Reminder empty[CAPACITY] = {};
+  if (!persist(empty)) return false;
+  memset(schedule, 0, sizeof(schedule));
+  scheduleCount = 0;
+  return true;
+}
+
 uint32_t limitSleep(uint32_t seconds, uint32_t now) {
   if (now < MIN_DATE) return seconds;
   for (uint8_t i = 0; i < scheduleCount; ++i) {
@@ -221,7 +231,7 @@ bool startSync(uint32_t& pin) {
 
 bool syncing() { return active; }
 
-bool updateSync(uint32_t clockTime) {
+SyncUpdate updateSync(uint32_t clockTime) {
   portENTER_CRITICAL(&syncLock);
   const bool ready = status == READY;
   const uint8_t count = expectedBytes / sizeof(Reminder);
@@ -236,12 +246,16 @@ bool updateSync(uint32_t clockTime) {
     reportedSkipped = skipped;
     status = result;
     portEXIT_CRITICAL(&syncLock);
-    if (result == SAVED) savedAt = millis();
+    if (result == SAVED) {
+      savedAt = millis();
+      return SyncUpdate::Saved;
+    }
   }
 
   const uint32_t now = millis();
-  if (savedAt != 0) return now - savedAt < RECEIPT_TIMEOUT_MS;
-  return now - startedAt < SYNC_TIMEOUT_MS;
+  const bool finished = savedAt != 0 ? now - savedAt >= RECEIPT_TIMEOUT_MS
+                                    : now - startedAt >= SYNC_TIMEOUT_MS;
+  return finished ? SyncUpdate::Finished : SyncUpdate::Waiting;
 }
 
 void stopSync() {

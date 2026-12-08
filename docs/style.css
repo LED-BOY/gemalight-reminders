@@ -48,6 +48,11 @@ li button { font-size: .875rem; }
 .status { margin: .75rem 0 0; color: var(--accent); }
 .status:empty { display: none; }
 .status[data-error="true"] { color: #ffc6b0; }
+dialog {
+  max-width: min(25rem, calc(100% - 2rem)); padding: 1.3rem; border: 1px solid var(--border);
+  border-radius: 1rem; background: var(--panel); color: inherit;
+}
+dialog::backdrop { background: #07110dd9; }
 @media (max-width: 46rem) { main { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 26rem) { li { align-items: flex-start; flex-direction: column; } }
 header a { color: var(--accent); }

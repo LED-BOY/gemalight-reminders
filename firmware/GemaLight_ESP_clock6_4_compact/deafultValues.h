@@ -8,7 +8,7 @@
 // =======================
 // firmware version
 // =======================
-static constexpr const char* FIRMWARE_VERSION = "6.4.1-compact";
+static constexpr const char* FIRMWARE_VERSION = "6.4.2-compact";
 
 // =======================
 // CPU Frequency

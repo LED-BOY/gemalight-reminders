@@ -1,9 +1,11 @@
-# GemaLight ESP Clock 6.4.1 Compact
+# GemaLight ESP Clock 6.4.2 Compact
 
 GemaLight targets the **ESP32-C3 SuperMini with a built-in 0.42-inch OLED
 and ceramic antenna**. The firmware uses a 72 × 40 visible OLED area, the BOOT
 button, an LED, and an external passive buzzer. Version 6.4 adds up to 16 dated
-reminders with messages of up to 32 printable ASCII characters.
+reminders with messages of up to 32 printable ASCII characters. The sync icon
+on the main clock shows how many pending reminders are saved. The icon and
+number disappear when the list is empty.
 
 <img src="assets/esp32-c3-supermini-oled-board.jpg" alt="ESP32-C3 SuperMini with built-in 0.42-inch OLED, front view" width="240">
 
@@ -42,14 +44,20 @@ reminders with messages of up to 32 printable ASCII characters.
    the OLED code if your phone asks to pair. With firmware 6.4.1, the clock
    and phone reuse that pairing on later syncs. If pairing fails after a
    reset, forget GemaLight in the phone's Bluetooth settings and pair again.
-5. Wait for the app to report how many reminders were saved. The clock shuts
-   Bluetooth off within a few seconds of a successful sync. Press **BOOT**
-   to cancel sync on the clock, or wait for the two-minute timeout.
+5. Wait for **Sync OK** on the clock and the saved count in the app. Bluetooth
+   shuts off within a few seconds after syncing. Tap **BOOT** to cancel or
+   wait for the two-minute timeout.
 
 Each successful sync replaces the clock's pending reminders and skips entries
-at or before its current time. Delete the drafts and confirm a sync with an
-empty list to clear the clock. Drafts stay in the browser and reminders are
+at or before its current time. Drafts stay in the browser and reminders are
 transferred directly to the clock over Bluetooth.
+
+## Clear reminders
+
+- **On the clock:** Open **REMINDER SYNC** and hold **BOOT** for five seconds.
+  The display shows **All reminders cleared**.
+- **In the app:** Open **REMINDER SYNC** on the clock, choose **Clear all reminders**
+  in the app, and confirm. The app clears its own list after the clock confirms.
 
 The clock stores reminders in flash and can wake from sleep to ring and show
 the message when they are due. Press **BOOT** to dismiss; otherwise, the alert

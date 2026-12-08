@@ -43,12 +43,23 @@
       <ol id="reminders"></ol>
       <div class="sync">
         <h3>Sync to your clock</h3>
-        <p>Open <strong>Reminder Sync</strong> on the clock and tap below. Enter the six-digit code if your phone asks to pair. Firmware 6.4.1 remembers the pairing for later syncs.</p>
+        <p>Open <strong>Reminder Sync</strong> on the clock and tap below. Enter the six-digit code if your phone asks to pair. Firmware 6.4.1 and later remember the pairing.</p>
         <p class="hint">Sync replaces the clock’s reminder list. The clock skips entries at or before its current time.</p>
-        <button id="sync" type="button">Sync via Bluetooth</button>
+        <div class="actions">
+          <button id="sync" type="button">Sync via Bluetooth</button>
+          <button id="clear-all" class="secondary" type="button">Clear all reminders</button>
+        </div>
         <p id="sync-status" role="status" class="status"></p>
       </div>
     </section>
   </main>
+  <dialog id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-message">
+    <h2 id="clear-title">Clear all reminders?</h2>
+    <p id="clear-message">This removes the reminders from the clock and this browser.</p>
+    <form method="dialog" class="actions">
+      <button class="secondary" autofocus>Cancel</button>
+      <button id="confirm-clear" type="button">Clear all reminders</button>
+    </form>
+  </dialog>
 </body>
 </html>

@@ -16,7 +16,7 @@ public:
   bool begin();
   void showClock(int h, int m, const char* dateStr, bool connected,
                  bool alarmOn = false, bool alarmOneTime = false,
-                 bool timerOn = false, uint16_t syncCount = 0);
+                 bool timerOn = false, uint8_t reminderCount = 0);
   void showConfigScreen(IPAddress ip);
   void showMessage(const char* text);
   void showMenu(const char* title, const char* const* items, uint8_t itemCount, uint8_t selectedIndex,
@@ -74,7 +74,7 @@ private:
   void drawBatteryIcon();
   void drawAlarmIcon(int x, bool oneTime = false);
   void drawTimerIcon(int x);
-  void drawSyncCount(int x, uint16_t count);
+  void drawReminderCount(int x, uint8_t count);
   void textLine(const String& text, int baseline, bool centered = true,
                 const uint8_t* font = u8g2_font_5x8_tf);
   void largeMenuLabel(const String& label);
