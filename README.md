@@ -1,2 +1,76 @@
-# gemalight-reminders
-GemaLight ESP32-C3 clock firmware and Bluetooth reminder web app.
+# GemaLight ESP Clock 6.4 Compact
+
+GemaLight targets the **ESP32-C3 SuperMini with a built-in 0.42-inch OLED
+and ceramic antenna**. The firmware uses a 72 × 40 visible OLED area, the BOOT
+button, an LED, and an external passive buzzer. Version 6.4 adds up to 16 dated
+reminders with messages of up to 32 printable ASCII characters.
+
+**[Open the GemaLight Reminders web app](https://led-boy.github.io/gemalight-reminders/)**
+
+## Install the firmware
+
+1. Select **Code → Download ZIP** on GitHub and extract it.
+2. In Arduino IDE 2, install **esp32 by Espressif Systems** (build verified with
+   3.3.12) and the **U8g2** library (build verified with 2.36.19).
+3. Open [GemaLight_ESP_clock6_4_compact.ino](firmware/GemaLight_ESP_clock6_4_compact/GemaLight_ESP_clock6_4_compact.ino).
+   Keep the sketch and its accompanying files together. For USB-only use
+   without the GPIO 3 battery divider, set `BATTERY_MONITOR_ENABLED` to
+   `false` in [pins.h](firmware/GemaLight_ESP_clock6_4_compact/pins.h)
+   before compiling. This avoids the startup low-battery check on an
+   unconnected ADC input.
+4. Select **ESP32C3 Dev Module**, choose the clock's USB port, and set **Tools →
+   Partition Scheme → Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)**.
+5. Upload the first 6.4 build over USB so the new partition table is installed.
+   The clock's Wi-Fi setup portal supports subsequent OTA updates. Set the
+   date and time manually or let the clock synchronize them over Wi-Fi.
+
+## Sync reminders
+
+1. Open the web app in **Chrome on Android** or **Chrome or Edge on a
+   compatible computer**. Sync requires a nearby Bluetooth-capable computer or
+   phone. Safari and Firefox can display the editor and require a compatible
+   browser for clock sync. See [Web Bluetooth compatibility](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/bluetooth#browser_compatibility).
+2. Add reminders using the date and time shown on the GemaLight clock.
+3. On the clock, use **BOOT** to wake the screen, then press again to open the
+   menu. Press to advance to **REMINDER SYNC** and wait about three seconds
+   to select it. The OLED displays a six-digit code.
+4. In the web app, tap **Sync via Bluetooth**, choose **GemaLight**, and enter
+   the OLED code in the browser or system pairing prompt.
+5. Wait for the app to report how many reminders were saved. The clock shuts
+   Bluetooth off within a few seconds of a successful sync. Press **BOOT**
+   to cancel sync on the clock, or wait for the two-minute timeout.
+
+Each successful sync replaces the clock's pending reminders and skips entries
+at or before its current time. Delete the drafts and confirm a sync with an
+empty list to clear the clock. Drafts stay in the browser and reminders are
+transferred directly to the clock over Bluetooth.
+
+The clock stores reminders in flash and can wake from sleep to ring and show
+the message when they are due. Press **BOOT** to dismiss; otherwise, the alert
+stops after 30 seconds. Reminders due together are shown one at a time. After
+full power loss, restore the clock's date and time so it can evaluate the
+saved schedule. The clock's factory restore and OTA settings reset erase
+reminders.
+
+## Wiring
+
+| Function | Connection |
+| --- | --- |
+| OLED SDA / SCL | GPIO 5 / GPIO 6 |
+| OLED I²C address | 0x3C |
+| BOOT | GPIO 9, active-low |
+| LED | GPIO 8, active-low |
+| External passive buzzer | GPIO 7 |
+| Optional battery sensing | GPIO 3, with `BAT+ → 100 kΩ → GPIO 3 → 100 kΩ → GND` |
+
+The table lists the firmware's pin assignments. Check the pinout of your
+board revision before wiring the buzzer or battery divider.
+
+## Repository layout
+
+- [Firmware](firmware/GemaLight_ESP_clock6_4_compact) is the complete Arduino sketch.
+- [Web app](docs) is the static GitHub Pages site. It needs no server or cloud account to store reminders.
+
+The firmware was compiled for ESP32-C3. The web editor and a simulated
+16-reminder transfer were checked. Pairing and alarms on physical hardware
+remain to be verified.

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10231f">
+  <title>GemaLight Reminders</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>GemaLight Reminders</h1>
+    <p>Schedule messages for your clock. Once synced, reminders ring on the clock even when your phone is away.</p>
+    <p><a href="https://github.com/LED-BOY/gemalight-reminders#readme">Firmware and setup instructions</a></p>
+  </header>
+  <main>
+    <section class="panel">
+      <h2 id="editor-title">Add a reminder</h2>
+      <form id="editor">
+        <div class="date-time">
+          <label>Date <input id="date" type="date" min="2020-01-01" max="2099-12-31" required></label>
+          <label>Time <input id="time" type="time" required></label>
+        </div>
+        <p class="hint">Use the date and time shown on the clock.</p>
+        <label for="message">Message</label>
+        <input id="message" type="text" maxlength="32" pattern="[ -~]+" required
+          aria-describedby="message-hint" placeholder="e.g. Water the plants">
+        <p id="message-hint" class="hint">Up to 32 characters using unaccented letters, numbers, or punctuation.</p>
+        <div class="actions">
+          <button id="save" type="submit">Add reminder</button>
+          <button id="cancel" class="secondary" type="button" hidden>Cancel edit</button>
+        </div>
+      </form>
+      <p id="editor-status" role="status" class="status"></p>
+    </section>
+    <section class="panel">
+      <div class="section-heading">
+        <h2>Your reminders</h2>
+        <span id="count"></span>
+      </div>
+      <p id="empty" class="hint">Add a reminder to build your schedule.</p>
+      <ol id="reminders"></ol>
+      <div class="sync">
+        <h3>Sync to your clock</h3>
+        <p>Open <strong>Reminder Sync</strong> on the clock, tap below, and enter the six-digit code when your device asks to pair.</p>
+        <p class="hint">Sync replaces the clock’s reminder list. The clock skips entries at or before its current time.</p>
+        <button id="sync" type="button">Sync via Bluetooth</button>
+        <p id="sync-status" role="status" class="status"></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
