@@ -14,4 +14,5 @@ bool startSync(uint32_t& pin);
 bool syncing();
 bool updateSync(uint32_t clockTime);
 void stopSync();
+bool forgetPairedPhones();
 }

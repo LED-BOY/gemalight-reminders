@@ -1,4 +1,4 @@
-# GemaLight ESP Clock 6.4 Compact
+# GemaLight ESP Clock 6.4.1 Compact
 
 GemaLight targets the **ESP32-C3 SuperMini with a built-in 0.42-inch OLED
 and ceramic antenna**. The firmware uses a 72 × 40 visible OLED area, the BOOT
@@ -38,8 +38,10 @@ reminders with messages of up to 32 printable ASCII characters.
 3. On the clock, use **BOOT** to wake the screen, then press again to open the
    menu. Press to advance to **REMINDER SYNC** and wait about three seconds
    to select it. The OLED displays a six-digit code.
-4. In the web app, tap **Sync via Bluetooth**, choose **GemaLight**, and enter
-   the OLED code in the browser or system pairing prompt.
+4. In the web app, tap **Sync via Bluetooth** and choose **GemaLight**. Enter
+   the OLED code if your phone asks to pair. With firmware 6.4.1, the clock
+   and phone reuse that pairing on later syncs. If pairing fails after a
+   reset, forget GemaLight in the phone's Bluetooth settings and pair again.
 5. Wait for the app to report how many reminders were saved. The clock shuts
    Bluetooth off within a few seconds of a successful sync. Press **BOOT**
    to cancel sync on the clock, or wait for the two-minute timeout.
@@ -53,8 +55,8 @@ The clock stores reminders in flash and can wake from sleep to ring and show
 the message when they are due. Press **BOOT** to dismiss; otherwise, the alert
 stops after 30 seconds. Reminders due together are shown one at a time. After
 full power loss, restore the clock's date and time so it can evaluate the
-saved schedule. The clock's factory restore and OTA settings reset erase
-reminders.
+saved schedule. Factory restore and the OTA settings reset erase reminders.
+Factory restore also clears remembered Bluetooth pairings.
 
 ## Wiring
 

@@ -5,6 +5,7 @@
 #include <BLESecurity.h>
 #include <Preferences.h>
 #include <esp_random.h>
+#include <host/ble_store.h>
 
 namespace Reminders {
 namespace {
@@ -186,8 +187,11 @@ bool startSync(uint32_t& pin) {
   if (!BLEDevice::init("GemaLight")) return false;
   pin = 100000 + esp_random() % 900000;
   BLEDevice::setSecurityCallbacks(&pairingCallbacks);
-  BLESecurity::setAuthenticationMode(false, true, true);
+  // Keep encrypted, authenticated pairing and retain the resulting bond in NVS.
+  BLESecurity::setAuthenticationMode(true, true, true);
   BLESecurity::setCapability(BLE_HS_IO_DISPLAY_ONLY);
+  BLESecurity::setInitEncryptionKey();
+  BLESecurity::setRespEncryptionKey();
   BLESecurity::setPassKey(true, pin);
 
   status = IDLE;
@@ -246,5 +250,13 @@ void stopSync() {
   BLEDevice::getAdvertising()->stop();
   BLEDevice::deinit(false);
   active = false;
+}
+
+bool forgetPairedPhones() {
+  // Factory reset initializes the store without opening a sync session.
+  if (!BLEDevice::init("GemaLight")) return false;
+  const bool cleared = ble_store_clear() == 0;
+  BLEDevice::deinit(false);
+  return cleared;
 }
 }

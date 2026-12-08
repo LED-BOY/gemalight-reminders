@@ -1,5 +1,6 @@
 #include "WiFiManager.h"
 #include "DisplayManager.h"
+#include "Reminders.h"
 #include "Utils.h"
 #include <esp_sntp.h>
 
@@ -108,6 +109,8 @@ void WiFiManager::restoreFactoryDefaults() {
   clearAllApplicationPreferences();
   // Remove station credentials kept by the ESP32 Wi-Fi stack as well.
   WiFi.disconnect(true, true);
+  setCpuFrequencyMhz(CPU_FREQ_MAX);
+  if (!Reminders::forgetPairedPhones()) Serial.println("Could not clear Bluetooth pairings");
   prefsLoaded = false;
   timezoneLoaded = false;
   weatherLocationCached = false;
@@ -443,7 +446,7 @@ p { margin-top:4px; }
 <p>Press Save to store the settings. The clock reboots after saving.</p>
 
 <h3>Clear all settings</h3>
-<p>Erases saved Wi-Fi networks, time settings, alarms, reminders, and battery settings, then restarts the clock.</p>
+<p>Erases saved Wi-Fi networks, time settings, alarms, reminders, Bluetooth pairings, and battery settings, then restarts the clock.</p>
 
 <h3>Firmware Update</h3>
 <p>Use this page to select and upload a compatible .bin firmware file, then wait for the update to finish.</p>
@@ -1108,9 +1111,7 @@ document.addEventListener("DOMContentLoaded", function() {
       "text/html",
       "<html><body><h2>Factory defaults restored. Rebooting...</h2></body></html>");
 
-    clearAllApplicationPreferences();
-    // Remove credentials retained by the ESP32 Wi-Fi stack as well.
-    WiFi.disconnect(true, true);
+    restoreFactoryDefaults();
     display.showMessage("Resetting...");
     delay(1000);
     ESP.restart();
