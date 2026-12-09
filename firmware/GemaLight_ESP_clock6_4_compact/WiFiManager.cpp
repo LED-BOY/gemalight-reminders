@@ -149,6 +149,7 @@ void WiFiManager::loadPrefs() {
   analogScreenSaverCached = prefs.getBool("analogClock", false);
   use12HourTimeCached = prefs.getBool("time12h", false);
   useFahrenheitCached = prefs.getBool("tempF", false);
+  spanishDateCached = prefs.getBool("dateSpanish", false);
   wakeDisplaySecondsCached = prefs.getUChar(
     "wakeSecs", DEFAULT_WAKE_DISPLAY_SECONDS);
   if (wakeDisplaySecondsCached != 4 && wakeDisplaySecondsCached != 8) {
@@ -440,7 +441,7 @@ p { margin-top:4px; }
 <p>Standard sleeps from 00:00 to 06:00. Always on stays on all day. Battery saver and Off retain their normal behavior.</p>
 
 <h3>Misc Options</h3>
-<p>Press Misc Options to choose 12- or 24-hour time, Celsius or Fahrenheit, and a 4- or 8-second clock wake time. Press Save on the setup page to store these choices.</p>
+<p>Press Misc Options to choose the clock date language, 12- or 24-hour time, Celsius or Fahrenheit, and a 4- or 8-second clock wake time. Press Save on the setup page to store these choices.</p>
 
 <h3>Save</h3>
 <p>Press Save to store the settings. The clock reboots after saving.</p>
@@ -714,6 +715,14 @@ button { padding:10px 20px; font-size:16px; }
     html += ">Celsius (&deg;C)</option><option value='F'";
     if (useFahrenheitCached) html += " selected";
     html += ">Fahrenheit (&deg;F)</option></select><br><br>";
+
+    html += "<label for='dateLanguage'>Clock date language</label><br>";
+    html += "<select id='dateLanguage' name='dateLanguage'>";
+    html += "<option value='en'";
+    if (!spanishDateCached) html += " selected";
+    html += ">English</option><option value='es'";
+    if (spanishDateCached) html += " selected";
+    html += ">Espa&ntilde;ol</option></select><br><br>";
 
     html += "<label for='wakeSeconds'>Clock wake time</label><br>";
     html += "<select id='wakeSeconds' name='wakeSeconds'>";
@@ -1059,6 +1068,9 @@ document.addEventListener("DOMContentLoaded", function() {
     const String tempFormat = server.arg("tempFormat");
     const bool useFahrenheit = tempFormat == "F" ? true :
       tempFormat == "C" ? false : useFahrenheitCached;
+    const String dateLanguage = server.arg("dateLanguage");
+    const bool spanishDate = dateLanguage == "es" ? true :
+      dateLanguage == "en" ? false : spanishDateCached;
     const String wakeSeconds = server.arg("wakeSeconds");
     const uint8_t wakeDisplaySeconds = wakeSeconds == "8" ? 8 :
       wakeSeconds == "4" ? 4 : wakeDisplaySecondsCached;
@@ -1079,6 +1091,7 @@ document.addEventListener("DOMContentLoaded", function() {
     prefs.putBool("analogClock", analogScreenSaver);
     prefs.putBool("time12h", use12HourTime);
     prefs.putBool("tempF", useFahrenheit);
+    prefs.putBool("dateSpanish", spanishDate);
     prefs.putUChar("wakeSecs", wakeDisplaySeconds);
     prefs.putBool("syncTime", syncTime);
     prefs.putUInt("syncInterval", syncIntervalSeconds);
@@ -1091,6 +1104,7 @@ document.addEventListener("DOMContentLoaded", function() {
     analogScreenSaverCached = analogScreenSaver;
     use12HourTimeCached = use12HourTime;
     useFahrenheitCached = useFahrenheit;
+    spanishDateCached = spanishDate;
     wakeDisplaySecondsCached = wakeDisplaySeconds;
     cachedOffsetMinutes = offsetMinutes;
     timezoneLoaded = true;
@@ -1679,6 +1693,11 @@ void WiFiManager::setUse12HourTime(bool use12Hour) {
 bool WiFiManager::getUseFahrenheit() {
   loadPrefs();
   return useFahrenheitCached;
+}
+
+bool WiFiManager::getSpanishDate() {
+  loadPrefs();
+  return spanishDateCached;
 }
 
 void WiFiManager::setUseFahrenheit(bool useFahrenheit) {

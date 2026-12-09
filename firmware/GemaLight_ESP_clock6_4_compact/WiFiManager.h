@@ -57,6 +57,7 @@ public:
   bool getUse12HourTime();
   void setUse12HourTime(bool use12Hour);
   bool getUseFahrenheit();
+  bool getSpanishDate();
   void setUseFahrenheit(bool useFahrenheit);
   uint8_t getWakeDisplaySeconds();
   void setWakeDisplaySeconds(uint8_t seconds);
@@ -92,6 +93,7 @@ private:
   bool analogScreenSaverCached = false;
   bool use12HourTimeCached = false;
   bool useFahrenheitCached = false;
+  bool spanishDateCached = false;
   uint8_t wakeDisplaySecondsCached = DEFAULT_WAKE_DISPLAY_SECONDS;
 
   bool prefsLoaded = false;

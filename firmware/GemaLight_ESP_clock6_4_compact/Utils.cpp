@@ -61,14 +61,19 @@ void Utils::gpioOutputHigh(uint8_t pin) {
   gpio_ll_pulldown_dis(&GPIO, pin);
 }
 
-// -------------------------------------------
-// Main-screen date, for example MON 14/12.
-// -------------------------------------------
-void Utils::formatDate(const tm &t, char *buffer, size_t bufferSize) {
+void Utils::formatDate(const tm &t, char *buffer, size_t bufferSize, bool spanish) {
   if (buffer == nullptr || bufferSize == 0) return;
-  const char* days[] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
-  const char* day = t.tm_wday >= 0 && t.tm_wday < 7 ? days[t.tm_wday] : "---";
-  snprintf(buffer, bufferSize, "%s %d/%d", day, t.tm_mday, t.tm_mon + 1);
+  static const char* const weekdays[][7] = {
+    {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"},
+    {"DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"}
+  };
+  static const char* const months[][12] = {
+    {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"},
+    {"ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"}
+  };
+  const char* day = t.tm_wday >= 0 && t.tm_wday < 7 ? weekdays[spanish][t.tm_wday] : "---";
+  const char* month = t.tm_mon >= 0 && t.tm_mon < 12 ? months[spanish][t.tm_mon] : "---";
+  snprintf(buffer, bufferSize, "%s %d %s", day, t.tm_mday, month);
 }
 
 bool Utils::setSystemTime(time_t newTime) {

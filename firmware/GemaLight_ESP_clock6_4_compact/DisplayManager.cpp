@@ -125,7 +125,7 @@ void DisplayManager::showClock(int h, int m, const char* dateStr,
   // Leave room at the right for AM/PM in twelve-hour mode.
   u8g2.setFont(u8g2_font_6x10_tf);
   const int dateArea = timeFormat12Hour ? width - 10 : width;
-  u8g2.drawStr(xOffset + (dateArea - u8g2.getStrWidth(dateStr)) / 2, yOffset + 39, dateStr);
+  u8g2.drawUTF8(xOffset + (dateArea - u8g2.getUTF8Width(dateStr)) / 2, yOffset + 39, dateStr);
   u8g2.sendBuffer();
 }
 

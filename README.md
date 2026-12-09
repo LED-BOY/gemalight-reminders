@@ -1,4 +1,4 @@
-# GemaLight ESP Clock 6.4.2 Compact
+# GemaLight ESP Clock 6.4.3 Compact
 
 GemaLight targets the **ESP32-C3 SuperMini with a built-in 0.42-inch OLED
 and ceramic antenna**. The firmware uses a 72 × 40 visible OLED area, the BOOT
@@ -29,6 +29,13 @@ number disappear when the list is empty.
 5. Use USB if switching to the RainMaker partition layout. Once that layout
    is installed, the clock's Wi-Fi setup portal can be used for subsequent
    OTA updates. Set the date and time manually or synchronize them over Wi-Fi.
+
+## Clock date language
+
+The main clock shows the date as `TUE 8 DEC` in English by default.
+In the Wi-Fi setup portal, open **Misc Options → Clock date language**,
+choose **English** or **Español** (`MAR 8 DIC`), and press **Save**.
+This setting applies to the main clock's date line.
 
 ## Sync reminders
 

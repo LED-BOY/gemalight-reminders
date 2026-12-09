@@ -398,8 +398,8 @@ void wakeUpSequence(struct tm &timeinfo) {
   display.setBrightness(brightlevel);
 
   if (utils.getClockTime(timeinfo, wifi.isTimeSyncEnabled())) {
-    char dateStr[10];
-    utils.formatDate(timeinfo, dateStr, sizeof(dateStr));
+    char dateStr[Utils::CLOCK_DATE_BUFFER_SIZE];
+    utils.formatDate(timeinfo, dateStr, sizeof(dateStr), wifi.getSpanishDate());
     display.showClock(
       timeinfo.tm_hour, timeinfo.tm_min, dateStr, wifiConnected,
       alarmEnabled, alarmOneTime, customAwakeUntilUs > esp_timer_get_time(),
@@ -2076,8 +2076,8 @@ void setup() {
   // A failed sync leaves the existing RTC running. Manual entry above wins.
   if (utils.getClockTime(timeinfo, wifi.isTimeSyncEnabled())) {
 
-    char dateStr[10];
-    utils.formatDate(timeinfo, dateStr, sizeof(dateStr));
+    char dateStr[Utils::CLOCK_DATE_BUFFER_SIZE];
+    utils.formatDate(timeinfo, dateStr, sizeof(dateStr), wifi.getSpanishDate());
 
     display.showClock(
       timeinfo.tm_hour, timeinfo.tm_min, dateStr, wifiConnected,

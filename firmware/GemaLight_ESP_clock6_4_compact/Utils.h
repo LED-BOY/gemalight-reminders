@@ -14,7 +14,8 @@ class Utils {
 public:
 
   // Formatea fecha en DD/MM
-  void formatDate(const tm &t, char *buffer, size_t bufferSize);
+  static constexpr size_t CLOCK_DATE_BUFFER_SIZE = sizeof("MIÉ 31 DIC");
+  void formatDate(const tm &t, char *buffer, size_t bufferSize, bool spanish);
 
   bool getClockTime(struct tm &timeinfo, bool useLocalTime);
   bool setDateTime(int year, uint8_t month, uint8_t day,
