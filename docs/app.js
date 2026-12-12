@@ -1,6 +1,6 @@
 import { CAPACITY, SERVICE, TRANSFER, upload, validateReminder, wallTime } from './protocol.js';
+import { STORAGE_KEY, LEGACY_KEY, archiveDue, currentWallTime, decodeState } from './reminder-state.js';
 
-const STORAGE_KEY = 'gemalight-reminders-v1';
 const editor = document.querySelector('#editor');
 const title = document.querySelector('#editor-title');
 const dateInput = document.querySelector('#date');
@@ -17,11 +17,19 @@ const syncStatus = document.querySelector('#sync-status');
 const list = document.querySelector('#reminders');
 const count = document.querySelector('#count');
 const empty = document.querySelector('#empty');
+const latest = document.querySelector('#latest');
+const latestMessage = document.querySelector('#latest-message');
+const latestTime = document.querySelector('#latest-time');
+const historyButton = document.querySelector('#history-button');
+const historyDialog = document.querySelector('#history-dialog');
+const historyList = document.querySelector('#history-list');
+const historyEmpty = document.querySelector('#history-empty');
 const formatDate = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC'
 });
 
 let reminders = [];
+let history = [];
 let editing = null;
 let syncing = false;
 const bluetoothAvailable = Boolean(window.isSecureContext && navigator.bluetooth);
@@ -33,24 +41,35 @@ function announce(element, message, error = false) {
 
 function load() {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
-    return stored.slice(0, CAPACITY).map(({ id, date, time, message }) => ({
-      ...validateReminder(date, time, message), id
-    }));
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored !== null) return decodeState(stored);
+    return decodeState(localStorage.getItem(LEGACY_KEY) ?? '[]', true);
   } catch {
-    announce(editorStatus, 'Saved drafts could not be loaded in this browser.', true);
-    return [];
+    announce(editorStatus, 'Saved reminders and history could not be loaded in this browser.', true);
+    return null;
   }
 }
 
-function store(next) {
-  reminders = next;
+function store(next, past = history) {
+  ({ reminders, history } = archiveDue({ reminders: next, history: past }));
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ reminders, history }));
   } catch {
     announce(editorStatus, 'Drafts are stored in this tab until it closes.', true);
   }
   render();
+}
+
+function refreshPast() {
+  if (syncing) return;
+  const next = archiveDue({ reminders, history });
+  if (next.reminders.length === reminders.length) return;
+  if (editing && !next.reminders.some(entry => entry.id === editing)) {
+    // Keep typed changes in the editor, so the user can choose a new time.
+    editing = null;
+    announce(editorStatus, 'That reminder moved to History. Choose a future time to save your changes.');
+  }
+  store(next.reminders, next.history);
 }
 
 function resetEditor() {
@@ -112,17 +131,45 @@ function render() {
   cancel.hidden = !editing;
   count.textContent = `${reminders.length} / ${CAPACITY}`;
   empty.hidden = ordered.length > 0;
+  latest.hidden = history.length === 0;
+  if (history.length) {
+    latestMessage.textContent = history[0].message;
+    setTime(latestTime, history[0]);
+  }
+  historyButton.textContent = `History (${history.length})`;
+  historyEmpty.hidden = history.length > 0;
+  historyList.replaceChildren();
+  for (const entry of history) {
+    const item = document.createElement('li');
+    const details = document.createElement('div');
+    const name = document.createElement('strong');
+    const when = document.createElement('time');
+    name.textContent = entry.message;
+    setTime(when, entry);
+    details.append(name, when);
+    item.append(details);
+    historyList.append(item);
+  }
   const unavailable = syncing || !bluetoothAvailable;
   sync.disabled = unavailable || Boolean(editing) || reminders.length === 0;
   clearAll.disabled = unavailable;
 }
 
+function setTime(element, entry) {
+  element.dateTime = `${entry.date}T${entry.time}`;
+  element.textContent = formatDate.format(wallTime(entry.date, entry.time) * 1000);
+}
+
 editor.addEventListener('submit', event => {
   event.preventDefault();
+  refreshPast();
   const currentId = editing;
   if (syncing || (!currentId && reminders.length >= CAPACITY)) return;
   try {
     const value = validateReminder(dateInput.value, timeInput.value, messageInput.value);
+    if (wallTime(value.date, value.time) <= currentWallTime()) {
+      throw new Error('Choose a future date and time. Past reminders are kept in History.');
+    }
     const entry = { ...value, id: currentId ?? globalThis.crypto.randomUUID() };
     const updated = currentId
       ? reminders.map(item => item.id === currentId ? entry : item)
@@ -137,7 +184,15 @@ editor.addEventListener('submit', event => {
 
 cancel.addEventListener('click', resetEditor);
 
-async function sendReminders(entries, clearing = false) {
+async function sendReminders(clearing = false) {
+  if (syncing) return;
+  refreshPast();
+  // History and the highlighted last notification are never transferred.
+  const entries = clearing ? [] : [...reminders];
+  if (!clearing && entries.length === 0) {
+    announce(syncStatus, 'No upcoming reminders to sync.');
+    return;
+  }
   syncing = true;
   render();
   announce(syncStatus, 'Choose GemaLight in the Bluetooth device list.');
@@ -148,12 +203,15 @@ async function sendReminders(entries, clearing = false) {
     const server = await device.gatt.connect();
     const service = await server.getPrimaryService(SERVICE);
     const characteristic = await service.getCharacteristic(TRANSFER);
-    const { saved, skipped } = await upload(characteristic, entries);
+    // Pairing can take long enough for another reminder to become due.
+    // Recheck immediately before starting the transfer, not just on click.
+    const upcoming = entries.filter(entry => wallTime(entry.date, entry.time) > currentWallTime());
+    const { saved, skipped } = await upload(characteristic, upcoming);
     if (clearing) {
       announce(editorStatus, '');
       store([]);
       resetEditor();
-      announce(syncStatus, 'All reminders cleared.');
+      announce(syncStatus, 'Upcoming reminders cleared. History kept.');
     } else {
       const summary = saved === 1 ? '1 reminder synced.' : `${saved} reminders synced.`;
       announce(syncStatus, skipped ? `${summary} Skipped ${skipped} past entries.` : summary);
@@ -168,18 +226,31 @@ async function sendReminders(entries, clearing = false) {
   } finally {
     if (device?.gatt.connected) device.gatt.disconnect();
     syncing = false;
+    refreshPast();
     render();
   }
 }
 
-sync.addEventListener('click', () => sendReminders(reminders));
+sync.addEventListener('click', () => sendReminders());
 clearAll.addEventListener('click', () => clearDialog.showModal());
 confirmClear.addEventListener('click', () => {
   clearDialog.close();
-  return sendReminders([], true);
+  return sendReminders(true);
 });
 
-reminders = load();
+historyButton.addEventListener('click', () => {
+  refreshPast();
+  historyDialog.showModal();
+});
+window.setInterval(refreshPast, 1000);
+window.addEventListener('focus', refreshPast);
+window.addEventListener('pageshow', refreshPast);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshPast();
+});
+
+const initial = load();
+if (initial) store(initial.reminders, initial.history);
 resetEditor();
 if (!bluetoothAvailable) {
   announce(syncStatus, 'Bluetooth sync requires Chrome on Android or Chrome or Edge on a compatible computer.', true);

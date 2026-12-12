@@ -56,3 +56,9 @@ dialog::backdrop { background: #07110dd9; }
 @media (max-width: 46rem) { main { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 26rem) { li { align-items: flex-start; flex-direction: column; } }
 header a { color: var(--accent); }
+.latest { border: 2px solid var(--accent); border-radius: .7rem; padding: .85rem 1rem; margin-bottom: 1rem; background: #243f2e; }
+.latest h3 { color: var(--accent); }
+.latest strong { display: block; overflow-wrap: anywhere; }
+.latest time { display: block; color: var(--muted); font-size: .875rem; }
+#history-dialog { width: 34rem; max-width: calc(100% - 2rem); max-height: 85vh; overflow-y: auto; }
+#history-dialog form { margin: 0; }

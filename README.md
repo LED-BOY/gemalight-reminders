@@ -59,12 +59,26 @@ Each successful sync replaces the clock's pending reminders and skips entries
 at or before its current time. Drafts stay in the browser and reminders are
 transferred directly to the clock over Bluetooth.
 
+## Completed notifications and history
+
+When a reminder's scheduled time is reached, the web app removes it from the
+upcoming list and from future Bluetooth syncs. The latest past notification
+stays highlighted as **Last notification**. Use **History** to see the last
+10 past notifications, newest first. History and the latest notification are
+saved in this browser and are never sent back to the clock.
+
+The app checks while open and when reopened or brought back into focus.
+It uses this device's date and time, so keep them aligned with the clock.
+This tracks the scheduled time, rather than confirmation that an alert was
+dismissed on the clock. Existing saved drafts are migrated automatically.
+
 ## Clear reminders
 
 - **On the clock:** Open **REMINDER SYNC** and hold **BOOT** for five seconds.
   The display shows **All reminders cleared**.
 - **In the app:** Open **REMINDER SYNC** on the clock, choose **Clear all reminders**
-  in the app, and confirm. The app clears its own list after the clock confirms.
+  in the app, and confirm. The app clears its upcoming list after the clock
+  confirms. Notification history and the highlighted last notification remain.
 
 The clock stores reminders in flash and can wake from sleep to ring and show
 the message when they are due. Press **BOOT** to dismiss; otherwise, the alert
@@ -95,3 +109,8 @@ board revision before wiring the buzzer or battery divider.
 The firmware was compiled for ESP32-C3. The web editor and a simulated
 16-reminder transfer were checked. Pairing and alarms on physical hardware
 remain to be verified.
+
+The reminder lifecycle tests use Node's built-in test runner: run `npm test`
+with Node.js 20 or later. They cover expiration, the 10-item history limit,
+draft migration, persistence, local wall-time comparison, and ensuring that
+past notifications are excluded from Bluetooth packets.

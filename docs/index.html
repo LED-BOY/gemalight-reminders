@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10231f">
   <title>GemaLight Reminders</title>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script type="module" src="app.js?v=2"></script>
 </head>
 <body>
   <header>
@@ -36,11 +36,20 @@
     </section>
     <section class="panel">
       <div class="section-heading">
-        <h2>Your reminders</h2>
-        <span id="count"></span>
+        <h2>Upcoming reminders</h2>
+        <div class="actions">
+          <span id="count"></span>
+          <button id="history-button" class="secondary" type="button" aria-haspopup="dialog">History (0)</button>
+        </div>
       </div>
+      <aside id="latest" class="latest" aria-labelledby="latest-title" hidden>
+        <h3 id="latest-title">Last notification</h3>
+        <strong id="latest-message"></strong>
+        <time id="latest-time"></time>
+      </aside>
       <p id="empty" class="hint">Add a reminder to build your schedule.</p>
       <ol id="reminders"></ol>
+      <p class="hint">Past reminders move to History using this device's date and time. Only upcoming reminders are synced.</p>
       <div class="sync">
         <h3>Sync to your clock</h3>
         <p>Open <strong>Reminder Sync</strong> on the clock and tap below. Enter the six-digit code if your phone asks to pair. Firmware 6.4.1 and later remember the pairing.</p>
@@ -55,11 +64,20 @@
   </main>
   <dialog id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-message">
     <h2 id="clear-title">Clear all reminders?</h2>
-    <p id="clear-message">This removes the reminders from the clock and this browser.</p>
+    <p id="clear-message">This removes upcoming reminders from the clock and this browser. Notification history is kept.</p>
     <form method="dialog" class="actions">
       <button class="secondary" autofocus>Cancel</button>
       <button id="confirm-clear" type="button">Clear all reminders</button>
     </form>
+  </dialog>
+  <dialog id="history-dialog" aria-labelledby="history-title" aria-describedby="history-hint">
+    <div class="section-heading">
+      <h2 id="history-title">Notification history</h2>
+      <form method="dialog"><button class="secondary" autofocus>Close</button></form>
+    </div>
+    <p id="history-hint" class="hint">Your last 10 past notifications, newest first. History is saved in this browser and is never synced.</p>
+    <p id="history-empty" class="hint">No past notifications yet.</p>
+    <ol id="history-list"></ol>
   </dialog>
 </body>
 </html>
