@@ -18,10 +18,10 @@ number disappear when the list is empty.
 1. Select **Code → Download ZIP** on GitHub and extract it.
 2. In Arduino IDE 2, install **esp32 by Espressif Systems** (build verified with
    3.3.12) and the **U8g2** library (build verified with 2.36.19).
-3. Open [GemaLight_ESP_clock6_4_compact.ino](firmware/GemaLight_ESP_clock6_4_compact/GemaLight_ESP_clock6_4_compact.ino).
+3. Open [GemaLight_ESP_clock6_5_0_compact.ino](firmware/GemaLight_ESP_clock6_5_0_compact/GemaLight_ESP_clock6_5_0_compact.ino).
    Keep the sketch and its accompanying files together. For USB-only use
    without the GPIO 3 battery divider, set `BATTERY_MONITOR_ENABLED` to
-   `false` in [pins.h](firmware/GemaLight_ESP_clock6_4_compact/pins.h)
+   `false` in [pins.h](firmware/GemaLight_ESP_clock6_5_0_compact/pins.h)
    before compiling. This avoids the startup low-battery check on an
    unconnected ADC input.
 4. Select **ESP32C3 Dev Module**, choose the clock's USB port, and set **Tools →
@@ -127,7 +127,7 @@ board revision before wiring the buzzer or battery divider.
 
 ## Repository layout
 
-- [Firmware](firmware/GemaLight_ESP_clock6_4_compact) is the complete Arduino sketch.
+- [Firmware](firmware/GemaLight_ESP_clock6_5_0_compact) is the complete Arduino sketch.
 - [Web app](docs) is the static GitHub Pages site. It needs no server or cloud account to store reminders.
 
 The firmware was compiled for ESP32-C3. The web editor and a simulated
