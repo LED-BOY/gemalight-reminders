@@ -5,79 +5,152 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10231f">
   <title>GemaLight Reminders</title>
-  <link rel="stylesheet" href="style.css?v=2">
-  <script type="module" src="app.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script type="module" src="app.js?v=8"></script>
 </head>
 <body>
   <header>
-    <h1>GemaLight Reminders</h1>
-    <p>Schedule messages for your clock. Once synced, reminders ring on the clock even when your phone is away.</p>
-    <p><a href="https://github.com/LED-BOY/gemalight-reminders#readme">Firmware and setup instructions</a></p>
+    <div class="section-heading">
+      <h1>GemaLight Reminders</h1>
+      <button id="options-button" class="secondary" type="button" aria-haspopup="dialog" data-i18n>Options</button>
+    </div>
+    <p data-i18n>Show reminders on your clock, with or without sound, even when your phone is away.</p>
+    <p><a href="https://github.com/LED-BOY/gemalight-reminders#readme" data-i18n>Firmware and setup instructions</a></p>
   </header>
   <main>
     <section class="panel">
       <h2 id="editor-title">Add a reminder</h2>
       <form id="editor">
         <div class="date-time">
-          <label>Date <input id="date" type="date" min="2020-01-01" max="2099-12-31" required></label>
-          <label>Time <input id="time" type="time" required></label>
+          <label><span data-i18n>Date</span> <input id="date" type="date" min="2020-01-01" max="2099-12-31" required></label>
+          <label><span data-i18n>Time</span> <input id="time" type="time" required></label>
         </div>
-        <p class="hint">Use the date and time shown on the clock.</p>
-        <label for="message">Message</label>
+        <label for="message" data-i18n>Message</label>
         <input id="message" type="text" maxlength="32" pattern="[ -~]+" required
           aria-describedby="message-hint" placeholder="e.g. Water the plants">
-        <p id="message-hint" class="hint">Up to 32 characters using unaccented letters, numbers, or punctuation.</p>
+        <p id="message-hint" class="hint" data-i18n>Up to 32 characters using unaccented letters, numbers, or punctuation.</p>
         <div class="actions">
           <button id="save" type="submit">Add reminder</button>
-          <button id="cancel" class="secondary" type="button" hidden>Cancel edit</button>
+          <button id="cancel" class="secondary" type="button" data-i18n hidden>Cancel edit</button>
         </div>
       </form>
       <p id="editor-status" role="status" class="status"></p>
     </section>
     <section class="panel">
       <div class="section-heading">
-        <h2>Upcoming reminders</h2>
+        <h2 data-i18n>Upcoming reminders</h2>
         <div class="actions">
           <span id="count"></span>
           <button id="history-button" class="secondary" type="button" aria-haspopup="dialog">History (0)</button>
         </div>
       </div>
       <aside id="latest" class="latest" aria-labelledby="latest-title" hidden>
-        <h3 id="latest-title">Last notification</h3>
+        <h3 id="latest-title" data-i18n>Last notification</h3>
         <strong id="latest-message"></strong>
         <time id="latest-time"></time>
       </aside>
-      <p id="empty" class="hint">Add a reminder to build your schedule.</p>
+      <p id="empty" class="hint" data-i18n>Add a reminder to build your schedule.</p>
       <ol id="reminders"></ol>
-      <p class="hint">Past reminders move to History using this device's date and time. Only upcoming reminders are synced.</p>
+      <p class="hint" data-i18n>Past reminders move to History using this device's date and time. Only upcoming reminders are synced.</p>
       <div class="sync">
-        <h3>Sync to your clock</h3>
-        <p>Open <strong>Reminder Sync</strong> on the clock and tap below. Enter the six-digit code if your phone asks to pair. Firmware 6.4.1 and later remember the pairing.</p>
-        <p class="hint">Sync replaces the clock’s reminder list. The clock skips entries at or before its current time.</p>
+        <div class="section-heading">
+          <h3 data-i18n>Sync to GemaLight</h3>
+          <button id="about-button" class="secondary" type="button" aria-haspopup="dialog" data-i18n>About</button>
+        </div>
+        <p data-i18n>Open REMINDER SYNC on the clock and choose GemaLight in the Bluetooth picker. If prompted, enter the six-digit code on the clock.</p>
+        <p class="hint" data-i18n>Sync replaces upcoming reminders. GemaLight 6.5.0 and later also use this device’s local time.</p>
         <div class="actions">
-          <button id="sync" type="button">Sync via Bluetooth</button>
-          <button id="clear-all" class="secondary" type="button">Clear all reminders</button>
+          <button id="sync" type="button" data-i18n>Sync time and reminders</button>
+          <button id="sync-time" class="secondary" type="button" data-i18n>Sync time only</button>
+          <button id="clear-all" class="danger" type="button" data-i18n>Clear all reminders</button>
         </div>
         <p id="sync-status" role="status" class="status"></p>
       </div>
     </section>
   </main>
+  <dialog id="options-dialog" aria-labelledby="options-title">
+    <div class="section-heading">
+      <h2 id="options-title" data-i18n>Options</h2>
+      <form method="dialog"><button class="secondary" autofocus data-i18n>Close</button></form>
+    </div>
+    <div class="option">
+      <label for="app-language" data-i18n>App language</label>
+      <select id="app-language">
+        <option value="en" lang="en">English</option>
+        <option value="es" lang="es">Español</option>
+      </select>
+    </div>
+    <div class="option">
+      <label for="notification-mode" data-i18n>Default notification mode</label>
+      <select id="notification-mode">
+        <option value="" selected data-i18n>Keep current mode</option>
+        <option value="both" data-i18n>LED and buzzer (default)</option>
+        <option value="led" data-i18n>LED only</option>
+      </select>
+    </div>
+    <div class="option">
+      <label for="notification-duration" data-i18n>Notification duration</label>
+      <select id="notification-duration">
+        <option value="" selected data-i18n>Keep current duration</option>
+        <option value="30" data-i18n>30 seconds</option>
+        <option value="60" data-i18n>1 minute</option>
+        <option value="120" data-i18n>2 minutes</option>
+      </select>
+      <p class="hint" data-i18n>Open REMINDER SYNC on the clock to read or save settings.</p>
+      <div class="actions">
+        <button id="read-duration" class="secondary" type="button" data-i18n>Read settings</button>
+        <button id="save-duration" type="button" disabled data-i18n>Save to GemaLight</button>
+      </div>
+    </div>
+    <p class="status" id="options-status" role="status"></p>
+  </dialog>
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <div class="section-heading">
+      <h2 id="about-title" data-i18n>About GemaLight</h2>
+      <form method="dialog"><button class="secondary" autofocus data-i18n>Close</button></form>
+    </div>
+    <p class="hint" data-i18n>Open REMINDER SYNC on the clock. Then choose Read from GemaLight.</p>
+    <dl class="card-details" id="card-details" hidden>
+      <dt data-i18n>Firmware version</dt><dd id="card-firmware"></dd>
+      <dt data-i18n>Clock date and time</dt><dd id="card-wall-time"></dd>
+      <dt data-i18n>Battery</dt><dd id="card-battery"></dd>
+    </dl>
+    <button id="read-card" type="button" data-i18n>Read from GemaLight</button>
+    <p class="status" id="about-status" role="status"></p>
+  </dialog>
   <dialog id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-message">
-    <h2 id="clear-title">Clear all reminders?</h2>
-    <p id="clear-message">This removes upcoming reminders from the clock and this browser. Notification history is kept.</p>
+    <h2 id="clear-title" data-i18n>Clear all reminders?</h2>
+    <p id="clear-message" data-i18n>This removes upcoming reminders from the clock and this browser. Notification history is kept.</p>
     <form method="dialog" class="actions">
-      <button class="secondary" autofocus>Cancel</button>
-      <button id="confirm-clear" type="button">Clear all reminders</button>
+      <button class="secondary" autofocus data-i18n>Cancel</button>
+      <button id="confirm-clear" class="danger" type="button" data-i18n>Clear all reminders</button>
     </form>
   </dialog>
   <dialog id="history-dialog" aria-labelledby="history-title" aria-describedby="history-hint">
     <div class="section-heading">
-      <h2 id="history-title">Notification history</h2>
-      <form method="dialog"><button class="secondary" autofocus>Close</button></form>
+      <h2 id="history-title" data-i18n>Notification history</h2>
+      <div class="actions">
+        <button id="clear-history" class="danger icon-button" type="button" aria-haspopup="dialog"
+          aria-label="Delete all history" title="Delete all history" disabled>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
+          </svg>
+        </button>
+        <form method="dialog"><button id="close-history" class="secondary" autofocus data-i18n>Close</button></form>
+      </div>
     </div>
-    <p id="history-hint" class="hint">Your last 10 past notifications, newest first. History is saved in this browser and is never synced.</p>
-    <p id="history-empty" class="hint">No past notifications yet.</p>
+    <p id="history-hint" class="hint" data-i18n>Your last 10 past notifications, newest first. History is saved in this browser and is never synced.</p>
+    <p id="history-empty" class="hint" data-i18n>No past notifications yet.</p>
     <ol id="history-list"></ol>
+  </dialog>
+  <dialog id="clear-history-dialog" aria-labelledby="clear-history-title" aria-describedby="clear-history-message">
+    <h2 id="clear-history-title" data-i18n>Delete all history?</h2>
+    <p id="clear-history-message" data-i18n>This deletes every past notification saved in this browser.</p>
+    <form method="dialog" class="actions">
+      <button class="secondary" autofocus data-i18n>Cancel</button>
+      <button id="confirm-clear-history" class="danger" type="button" data-i18n>Delete all history</button>
+    </form>
   </dialog>
 </body>
 </html>

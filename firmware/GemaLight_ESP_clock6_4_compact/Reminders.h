@@ -12,7 +12,9 @@ bool clear();
 uint32_t limitSleep(uint32_t seconds, uint32_t now);
 bool takeDue(uint32_t now, char (&message)[MESSAGE_LENGTH + 1]);
 
-bool startSync(uint32_t& pin);
+bool startSync(uint32_t& pin, int32_t displayOffsetSeconds);
+uint8_t notificationSeconds();
+bool buzzerEnabled();
 bool syncing();
 enum class SyncUpdate : uint8_t { Waiting, Saved, Finished };
 SyncUpdate updateSync(uint32_t clockTime);

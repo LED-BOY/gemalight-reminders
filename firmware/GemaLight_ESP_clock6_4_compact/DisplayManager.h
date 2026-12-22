@@ -39,6 +39,7 @@ public:
                                  bool timerOn = false, uint8_t timerPercent = 100);
   void showAlarmAlert(int h, int m, bool countdown = false);
   void showReminderAlert(const char* message);
+  void updateReminderPage(uint32_t elapsedMs);
   void showReminderSync(uint32_t pin);
 
   void off();
@@ -65,6 +66,9 @@ private:
   // Same controller RAM window as the 4.5 hardware.
   const int xOffset = 28;
   const int yOffset = 24;
+  char reminderLines[4][9] = {};
+  uint8_t reminderRows = 0;
+  uint8_t reminderPage = 0;
   const int width = 72;
   const int height = 40;
   bool timeFormat12Hour = false;

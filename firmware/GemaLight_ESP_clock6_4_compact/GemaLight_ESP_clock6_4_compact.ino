@@ -1120,7 +1120,7 @@ void enterMenuItem() {
       menuActive = false;
       setCpuFrequencyMhz(CPU_FREQ_MAX);
       uint32_t pin = 0;
-      if (Reminders::startSync(pin)) {
+      if (Reminders::startSync(pin, wifi.isTimeSyncEnabled() ? wifi.getTimezoneOffsetMinutes() * 60L : 0)) {
         reminderSyncRawDown = gpio_get_level((gpio_num_t)BUTTON) == 0;
         reminderSyncButtonDown = reminderSyncRawDown;
         reminderSyncButtonChangedMs = millis();
@@ -1845,7 +1845,7 @@ void startTimerAlarm(uint32_t nowMs, bool countdown = false, const char* message
     display.showAlarmAlert(0, 0, countdown);
   }
   utils.setLed(true);
-  utils.buzzerOn();
+  if (!reminderAlertActive || Reminders::buzzerEnabled()) utils.buzzerOn();
 }
 
 bool ringDueReminder() {
@@ -1867,7 +1867,8 @@ bool handleTimerAlarm(uint32_t nowMs) {
       reminderAlertButtonArmed = true;
   }
   const bool dismiss = buttonDown && (!reminderAlertActive || reminderAlertButtonArmed);
-  const bool timedOut = nowMs - timerAlarmStartMs >= TIMER_ALARM_MAX_MS;
+  const uint32_t duration = reminderAlertActive ? Reminders::notificationSeconds() * 1000UL : TIMER_ALARM_MAX_MS;
+  const bool timedOut = nowMs - timerAlarmStartMs >= duration;
 
   if (dismiss || timedOut) {
     stopTimerAlarm();
@@ -1890,12 +1891,13 @@ bool handleTimerAlarm(uint32_t nowMs) {
     return true;
   }
 
+  if (reminderAlertActive) display.updateReminderPage(nowMs - timerAlarmStartMs);
   if (nowMs - timerAlarmLastToggleMs >= TIMER_ALARM_TOGGLE_MS) {
     timerAlarmLastToggleMs = nowMs;
     // Blink the LED in step with the audible alert.
     timerAlarmOutputOn = !timerAlarmOutputOn;
     utils.setLed(timerAlarmOutputOn);
-    if (timerAlarmOutputOn) {
+    if (timerAlarmOutputOn && (!reminderAlertActive || Reminders::buzzerEnabled())) {
       utils.buzzerOn();
     } else {
       utils.buzzerOff();

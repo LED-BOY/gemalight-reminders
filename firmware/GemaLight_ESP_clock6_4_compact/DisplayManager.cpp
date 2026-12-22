@@ -235,14 +235,17 @@ void DisplayManager::showWifiNetworkList(uint8_t page, uint8_t totalPages,
   u8g2.sendBuffer();
 }
 void DisplayManager::showTimerSetMenu(uint8_t minutes, const char* title, bool editing) {
-  char value[16]; snprintf(value, sizeof(value), "%u min", minutes);
-  showMenuValue(title, value);
+  char value[4]; snprintf(value, sizeof(value), "%u", minutes);
+  u8g2.clearBuffer();
+  textLine(String(title) + " (min)", 6, true, u8g2_font_4x6_tf);
+  textLine(value, 31, true, u8g2_font_logisoso22_tn);
+  if (editing) textLine("Press/hold 3s=OK", 39, true, u8g2_font_4x6_tf);
+  u8g2.sendBuffer();
 }
 void DisplayManager::editor(const char* title, const char* field, const char* value) {
   u8g2.clearBuffer();
-  textLine(String(title) + ": " + field, 8);
-  u8g2.setFont(u8g2_font_logisoso16_tn);
-  u8g2.drawStr(xOffset + (width - u8g2.getStrWidth(value)) / 2, yOffset + 28, value);
+  textLine(String(title) + ": " + field, 6, true, u8g2_font_4x6_tf);
+  textLine(value, 31, true, u8g2_font_logisoso22_tn);
   textLine("Hold=+ 3s=next", 39, true, u8g2_font_4x6_tf);
   u8g2.sendBuffer();
 }
@@ -308,37 +311,55 @@ void DisplayManager::showAnalogScreenSaverClock(int h, int m, uint8_t position, 
   u8g2.sendBuffer();
 }
 void DisplayManager::showAlarmAlert(int h, int m, bool countdown) {
-  char value[20];
-  snprintf(value, sizeof(value), "%d:%02d%s", timeFormat12Hour ? (h + 11) % 12 + 1 : h, m,
-           timeFormat12Hour ? (h < 12 ? " AM" : " PM") : "");
+  char value[12];
+  snprintf(value, sizeof(value), "%d:%02d", timeFormat12Hour ? (h + 11) % 12 + 1 : h, m);
+  String label = countdown ? "TIMER" : "ALARM";
+  if (timeFormat12Hour) label += (h < 12 ? " AM" : " PM");
   u8g2.clearBuffer();
-  textLine(countdown ? "TIMER" : "ALARM", 20, true, u8g2_font_10x20_tr);
-  textLine(value, 38, true, u8g2_font_7x13B_tf);
+  textLine(label, 10, true, u8g2_font_7x13B_tf);
+  u8g2.setFont(u8g2_font_logisoso24_tn);
+  textLine(value, 38, true, u8g2.getStrWidth(value) <= width ?
+           u8g2_font_logisoso24_tn : u8g2_font_logisoso22_tn);
   u8g2.sendBuffer();
 }
+
 void DisplayManager::showReminderAlert(const char* message) {
-  u8g2.clearBuffer();
-  textLine("REMINDER", 7, true, u8g2_font_4x6_tf);
+  // Two rows of eight bold glyphs per page. Wrap words when the rest still fits.
   const size_t length = strlen(message);
   size_t start = 0;
-  for (uint8_t row = 0; row < 3 && start < length; ++row) {
-    constexpr size_t columns = 12;
-    size_t count = min(columns, length - start);
+  reminderRows = 0;
+  while (start < length && reminderRows < 4) {
+    size_t count = min(size_t(8), length - start);
     if (start + count < length && message[start + count] != ' ') {
-      for (size_t split = count; split > 0; --split) {
+      for (size_t split = count; split > 1; --split) {
         if (message[start + split - 1] == ' ' &&
-            length - start - split <= columns * (2 - row)) {
+            length - start - split <= 8U * (3 - reminderRows)) {
           count = split - 1;
           break;
         }
       }
     }
-    char line[columns + 1] = {};
+    char* line = reminderLines[reminderRows++];
     memcpy(line, message + start, count);
-    textLine(line, 17 + row * 10, true, u8g2_font_6x10_tf);
+    line[count] = 0;
     start += count;
     while (message[start] == ' ') ++start;
   }
+  reminderPage = 255;
+  updateReminderPage(0);
+}
+
+void DisplayManager::updateReminderPage(uint32_t elapsedMs) {
+  const uint8_t page = reminderRows > 2 ? (elapsedMs / 2500) % 2 : 0;
+  if (page == reminderPage) return;
+  reminderPage = page;
+  u8g2.clearBuffer();
+  textLine(reminderRows <= 2 ? "REMINDER" : (page ? "REMINDER 2/2" : "REMINDER 1/2"),
+           6, true, u8g2_font_4x6_tf);
+  const uint8_t row = 2 * page;
+  const bool twoLines = row + 1 < reminderRows;
+  textLine(reminderLines[row], twoLines ? 19 : 27, true, u8g2_font_9x15B_tf);
+  if (twoLines) textLine(reminderLines[row + 1], 35, true, u8g2_font_9x15B_tf);
   u8g2.sendBuffer();
 }
 

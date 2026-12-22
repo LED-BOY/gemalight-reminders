@@ -1,4 +1,4 @@
-# GemaLight ESP Clock 6.4.3 Compact
+# GemaLight ESP Clock 6.5.0 Compact
 
 GemaLight targets the **ESP32-C3 SuperMini with a built-in 0.42-inch OLED
 and ceramic antenna**. The firmware uses a 72 × 40 visible OLED area, the BOOT
@@ -28,7 +28,7 @@ number disappear when the list is empty.
    Partition Scheme → RainMaker 4MB**. This layout includes two OTA app slots.
 5. Use USB if switching to the RainMaker partition layout. Once that layout
    is installed, the clock's Wi-Fi setup portal can be used for subsequent
-   OTA updates. Set the date and time manually or synchronize them over Wi-Fi.
+   OTA updates. Set the time manually or sync over Bluetooth or Wi-Fi.
 
 ## Clock date language
 
@@ -47,7 +47,7 @@ This setting applies to the main clock's date line.
 3. On the clock, use **BOOT** to wake the screen, then press again to open the
    menu. Press to advance to **REMINDER SYNC** and wait about three seconds
    to select it. The OLED displays a six-digit code.
-4. In the web app, tap **Sync via Bluetooth** and choose **GemaLight**. Enter
+4. In the web app, tap **Sync time and reminders** and choose **GemaLight**. Enter
    the OLED code if your phone asks to pair. With firmware 6.4.1, the clock
    and phone reuse that pairing on later syncs. If pairing fails after a
    reset, forget GemaLight in the phone's Bluetooth settings and pair again.
@@ -55,9 +55,31 @@ This setting applies to the main clock's date line.
    shuts off within a few seconds after syncing. Tap **BOOT** to cancel or
    wait for the two-minute timeout.
 
-Each successful sync replaces the clock's pending reminders and skips entries
+With firmware 6.5.0, **Sync time and reminders** sets the displayed date and time
+from your phone or computer. **Sync time only** leaves all saved reminders intact.
+Your Wi-Fi and time zone settings are preserved. If NTP is enabled, its next
+update uses the clock's configured time zone. On 6.4.x, the combined button
+sends reminders only. Update the firmware for time sync, About and settings.
+
+Each list sync replaces the clock's pending reminders and skips entries
 at or before its current time. Drafts stay in the browser and reminders are
 transferred directly to the clock over Bluetooth.
+
+## Options and About
+
+**Options** saves English or Spanish in this browser independently of the
+clock's date language. Open **REMINDER SYNC** on the clock to read or save
+reminder settings. Choose **LED only** for a silent reminder or **LED and
+buzzer** (default), and 30, 60 or 120 seconds. The OLED always shows the
+message. Timer and alarm sounds and durations stay unchanged.
+
+**About → Read from GemaLight** shows the firmware version, displayed time
+and battery percentage using the clock's own battery scale. Without the
+battery monitor, the app reports that no reading is available.
+
+Reminder messages use larger bold letters. Longer messages alternate between
+two pages every 2.5 seconds. Timer and alarm alerts show the time in larger
+digits with AM or PM in the heading when enabled.
 
 ## Completed notifications and history
 
@@ -72,6 +94,8 @@ It uses this device's date and time, so keep them aligned with the clock.
 This tracks the scheduled time, rather than confirmation that an alert was
 dismissed on the clock. Existing saved drafts are migrated automatically.
 
+Use the trash button in **History** to delete past notifications in this browser only.
+
 ## Clear reminders
 
 - **On the clock:** Open **REMINDER SYNC** and hold **BOOT** for five seconds.
@@ -82,7 +106,7 @@ dismissed on the clock. Existing saved drafts are migrated automatically.
 
 The clock stores reminders in flash and can wake from sleep to ring and show
 the message when they are due. Press **BOOT** to dismiss; otherwise, the alert
-stops after 30 seconds. Reminders due together are shown one at a time. After
+stops after the selected duration (30 seconds by default). Reminders due together are shown one at a time. After
 full power loss, restore the clock's date and time so it can evaluate the
 saved schedule. Factory restore and the OTA settings reset erase reminders.
 Factory restore also clears remembered Bluetooth pairings.

@@ -1,4 +1,5 @@
 #include "Reminders.h"
+#include "Utils.h"
 
 #include <Arduino.h>
 #include <BLEDevice.h>
@@ -11,6 +12,12 @@ namespace Reminders {
 namespace {
 constexpr char SERVICE[] = "58eaee40-09b4-46c8-b23a-cd8af52c0210";
 constexpr char TRANSFER[] = "58eaee40-09b4-46c8-b23a-cd8af52c0211";
+constexpr char ABOUT[] = "58eaee40-09b4-46c8-b23a-cd8af52c0212";
+constexpr char SETTINGS[] = "58eaee40-09b4-46c8-b23a-cd8af52c0213";
+constexpr char ALERT_KEY[] = "alert_config";
+constexpr uint8_t SILENT = 0x80;
+uint8_t alertConfig = 30;
+int32_t displayOffset = 0;
 constexpr char STORAGE_NAMESPACE[] = "reminders";
 constexpr char STORAGE_KEY[] = "queue_v1";
 constexpr uint8_t PROTOCOL_VERSION = 1;
@@ -38,6 +45,11 @@ portMUX_TYPE syncLock = portMUX_INITIALIZER_UNLOCKED;
 Reminder incoming[CAPACITY];
 uint16_t expectedBytes = 0;
 uint16_t receivedBytes = 0;
+enum class Operation { Schedule, Time, Settings };
+Operation operation = Operation::Schedule;
+uint32_t incomingTime = 0;
+uint32_t receivedAt = 0;
+uint8_t incomingConfig = 0;
 Status status = IDLE;
 uint8_t reportedSaved = 0;
 uint8_t reportedSkipped = 0;
@@ -64,11 +76,25 @@ bool persist(const Reminder (&list)[CAPACITY]) {
   return written;
 }
 
+bool validDuration(uint8_t seconds) {
+  return seconds == 30 || seconds == 60 || seconds == 120;
+}
+
+bool receiveTime(const uint8_t* data) {
+  incomingTime = uint32_t(data[0]) | (uint32_t(data[1]) << 8) |
+                 (uint32_t(data[2]) << 16) | (uint32_t(data[3]) << 24);
+  receivedAt = millis();
+  return incomingTime >= MIN_DATE && incomingTime <= MAX_DATE;
+}
+
 bool receive(const uint8_t* data, size_t size) {
   if (!size || size > 20) return false;
   switch (data[0]) {
     case 1: // Begin: command, protocol version, record count.
-      if (size != 3 || data[1] != PROTOCOL_VERSION || data[2] > CAPACITY) return false;
+      if ((size != 3 && size != 7) || data[1] != PROTOCOL_VERSION || data[2] > CAPACITY) return false;
+      operation = Operation::Schedule;
+      incomingTime = 0; // Legacy clients and explicit clears leave the clock alone.
+      if (size == 7 && !receiveTime(data + 3)) return false;
       expectedBytes = data[2] * sizeof(Reminder);
       receivedBytes = 0;
       status = RECEIVING;
@@ -84,6 +110,17 @@ bool receive(const uint8_t* data, size_t size) {
     }
     case 3: // Commit only after receiving the full snapshot.
       if (size != 1 || status != RECEIVING || receivedBytes != expectedBytes) return false;
+      status = READY;
+      return true;
+    case 4:
+      if (size != 5 || !receiveTime(data + 1)) return false;
+      operation = Operation::Time;
+      status = READY;
+      return true;
+    case 5:
+      if (size != 3 || !validDuration(data[1]) || data[2] > 1) return false;
+      operation = Operation::Settings;
+      incomingConfig = data[1] | (data[2] ? 0 : SILENT);
       status = READY;
       return true;
     default:
@@ -110,6 +147,41 @@ class TransferCallbacks : public BLECharacteristicCallbacks {
     characteristic->setValue(response, sizeof(response));
   }
 };
+
+class AboutCallbacks : public BLECharacteristicCallbacks {
+  void onRead(BLECharacteristic* characteristic) override {
+    const time_t now = time(nullptr);
+    const uint32_t wall = now >= MIN_DATE ? now + displayOffset : 0;
+    uint8_t response[9] = {1, 6, 5, 0, 255};
+    if (BATTERY_MONITOR_ENABLED) {
+      const float voltage = utils.readBatteryVoltage();
+      if (voltage >= 2.2f) response[4] = utils.getBatteryDisplayPercent(voltage);
+    }
+    for (int i = 0; i < 4; ++i) response[5 + i] = wall >> (8 * i);
+    characteristic->setValue(response, sizeof(response));
+  }
+};
+
+class SettingsCallbacks : public BLECharacteristicCallbacks {
+  void onRead(BLECharacteristic* characteristic) override {
+    portENTER_CRITICAL(&syncLock);
+    uint8_t response[] = {2, notificationSeconds(), uint8_t(buzzerEnabled())};
+    portEXIT_CRITICAL(&syncLock);
+    characteristic->setValue(response, sizeof(response));
+  }
+};
+
+AboutCallbacks aboutCallbacks;
+SettingsCallbacks settingsCallbacks;
+
+Status saveConfig(uint8_t config) {
+  if (alertConfig == config) return SAVED;
+  Preferences prefs;
+  if (!prefs.begin(STORAGE_NAMESPACE, false)) return STORAGE_ERROR;
+  const bool saved = prefs.putUChar(ALERT_KEY, config) == 1;
+  prefs.end();
+  return saved ? SAVED : STORAGE_ERROR;
+}
 
 class ConnectionCallbacks : public BLEServerCallbacks {
   void onDisconnect(BLEServer*) override {
@@ -150,6 +222,8 @@ void load() {
   Preferences prefs;
   Reminder stored[CAPACITY] = {};
   if (!prefs.begin(STORAGE_NAMESPACE, true)) return;
+  const uint8_t config = prefs.getUChar(ALERT_KEY, 30);
+  if (validDuration(config & ~SILENT)) alertConfig = config;
   const bool loaded = prefs.getBytesLength(STORAGE_KEY) == sizeof(stored) &&
     prefs.getBytes(STORAGE_KEY, stored, sizeof(stored)) == sizeof(stored);
   prefs.end();
@@ -193,7 +267,11 @@ bool takeDue(uint32_t now, char (&message)[MESSAGE_LENGTH + 1]) {
   return true;
 }
 
-bool startSync(uint32_t& pin) {
+uint8_t notificationSeconds() { return alertConfig & ~SILENT; }
+bool buzzerEnabled() { return !(alertConfig & SILENT); }
+
+bool startSync(uint32_t& pin, int32_t displayOffsetSeconds) {
+  displayOffset = displayOffsetSeconds;
   if (!BLEDevice::init("GemaLight")) return false;
   pin = 100000 + esp_random() % 900000;
   BLEDevice::setSecurityCallbacks(&pairingCallbacks);
@@ -216,6 +294,9 @@ bool startSync(uint32_t& pin) {
     BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_READ_AUTHEN |
     BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_AUTHEN);
   transfer->setCallbacks(&transferCallbacks);
+  const auto readFlags = BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_READ_AUTHEN;
+  service->createCharacteristic(ABOUT, readFlags)->setCallbacks(&aboutCallbacks);
+  service->createCharacteristic(SETTINGS, readFlags)->setCallbacks(&settingsCallbacks);
   service->start();
   BLEAdvertising* advertising = BLEDevice::getAdvertising();
   advertising->addServiceUUID(SERVICE);
@@ -235,13 +316,27 @@ SyncUpdate updateSync(uint32_t clockTime) {
   portENTER_CRITICAL(&syncLock);
   const bool ready = status == READY;
   const uint8_t count = expectedBytes / sizeof(Reminder);
+  const Operation op = operation;
+  const uint32_t stamp = incomingTime;
+  const uint32_t started = receivedAt;
+  const uint8_t config = incomingConfig;
   portEXIT_CRITICAL(&syncLock);
 
   if (ready) {
     uint8_t saved = 0;
     uint8_t skipped = 0;
-    const Status result = saveIncoming(clockTime, count, saved, skipped);
+    Status result = SAVED;
+    if (op == Operation::Settings) {
+      result = saveConfig(config);
+    } else {
+      if (stamp) clockTime = stamp + (millis() - started) / 1000;
+      if (op == Operation::Schedule) result = saveIncoming(clockTime, count, saved, skipped);
+      // NTP mode stores UTC. Manual mode stores the displayed wall time directly.
+      if (stamp && result == SAVED && !utils.setSystemTime(time_t(clockTime) - displayOffset))
+        result = CLOCK_ERROR;
+    }
     portENTER_CRITICAL(&syncLock);
+    if (op == Operation::Settings && result == SAVED) alertConfig = config;
     reportedSaved = saved;
     reportedSkipped = skipped;
     status = result;
