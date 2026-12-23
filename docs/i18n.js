@@ -1,7 +1,6 @@
 const spanish = {
   'The clock returned invalid notification settings.': 'El reloj devolvió ajustes de notificación no válidos.',
   'Set the date and time on the clock, then try again.': 'Ajusta la fecha y hora del reloj y vuelve a intentarlo.',
-  'Time sync requires GemaLight 6.5.0 or later.': 'Para sincronizar la hora se requiere GemaLight 6.5.0 o posterior.',
   '1 reminder synced. Clock unchanged.': 'Se sincronizó 1 recordatorio sin cambiar la hora.',
   '{count} reminders synced. Clock unchanged.': 'Se sincronizaron {count} recordatorios sin cambiar la hora.',
   'Options': 'Opciones',
@@ -88,10 +87,8 @@ const spanish = {
   'Choose GemaLight in the Bluetooth device list.': 'Selecciona GemaLight en la lista de dispositivos Bluetooth.',
   'If prompted, enter the six-digit code on the clock.':
     'Si se solicita un PIN, introduce el código de seis dígitos del reloj.',
-  'Update GemaLight firmware to version 6.5.0 or newer to read device details.':
-    'Actualiza el firmware del reloj a la versión 6.5.0 o posterior para ver los datos del dispositivo.',
-  'Update to firmware 6.5.0 or newer to configure reminders.':
-    'Actualiza el firmware a la versión 6.5.0 o posterior para configurar los recordatorios.',
+  'Bluetooth could not find this feature. On 6.5.0 or later, forget GemaLight in Bluetooth settings, reopen REMINDER SYNC and pair again using the code on the clock.':
+    'Bluetooth no encontró esta función. Si tienes la versión 6.5.0 o posterior, olvida GemaLight en los ajustes de Bluetooth, vuelve a abrir REMINDER SYNC y empareja el reloj con el código que aparece en su pantalla.',
   'Notification settings loaded.': 'Se leyeron los ajustes de notificación.',
   'Notification settings saved to the clock.': 'Ajustes de notificación guardados en el reloj.',
   'Time synced.': 'Hora sincronizada.',

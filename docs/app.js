@@ -1,9 +1,9 @@
 import {
   ABOUT, CAPACITY, SERVICE, SETTINGS, TRANSFER, currentWallTime, decodeCardInfo,
   decodeNotificationSettings, saveNotificationSettings, upload, validateReminder, wallTime
-} from './protocol.js?v=6';
+} from './protocol.js?v=7';
 import { STORAGE_KEY, LEGACY_KEY, archiveDue, decodeState } from './reminder-state.js';
-import { normalizeLanguage, translate } from './i18n.js?v=4';
+import { normalizeLanguage, translate } from './i18n.js?v=5';
 
 const editor = document.querySelector('#editor');
 const title = document.querySelector('#editor-title');
@@ -257,6 +257,24 @@ async function optionalCharacteristic(service, uuid) {
   }
 }
 
+const DISCOVERY_HELP = 'Bluetooth could not find this feature. On 6.5.0 or later, forget GemaLight in Bluetooth settings, reopen REMINDER SYNC and pair again using the code on the clock.';
+
+async function discoverFeatures(service, needSettings) {
+  const about = await optionalCharacteristic(service, ABOUT);
+  const settings = needSettings ? await optionalCharacteristic(service, SETTINGS) : null;
+  if (about && (!needSettings || settings)) return { about, settings };
+
+  // The original protected characteristic can complete pairing before we
+  // enumerate the newer characteristics. Missing UUIDs do not identify a version.
+  const transfer = await service.getCharacteristic(TRANSFER);
+  await transfer.readValue();
+  const all = await service.getCharacteristics();
+  return {
+    about: about ?? all.find(item => item.uuid === ABOUT),
+    settings: settings ?? all.find(item => item.uuid === SETTINGS)
+  };
+}
+
 async function readAbout(characteristic) {
   cardInfo = decodeCardInfo(await characteristic.readValue());
   renderAbout();
@@ -307,10 +325,9 @@ async function syncCard(mode) {
     cardInfo = null;
     cardDetails.hidden = true;
     if (!readingAbout) announce(aboutStatus, '');
-    const about = await optionalCharacteristic(service, ABOUT);
+    const { about, settings } = await discoverFeatures(service, settingsAction);
     if (settingsAction) {
-      const settings = await optionalCharacteristic(service, SETTINGS);
-      if (!settings) throw new Error('Update to firmware 6.5.0 or newer to configure reminders.');
+      if (!settings) throw new Error(DISCOVERY_HELP);
       const current = decodeNotificationSettings(await settings.readValue());
       if (readingSettings) {
         notificationDuration.value = String(current.seconds);
@@ -328,14 +345,14 @@ async function syncCard(mode) {
       return;
     }
     if (readingAbout) {
-      if (!about) throw new Error('Update GemaLight firmware to version 6.5.0 or newer to read device details.');
+      if (!about) throw new Error(DISCOVERY_HELP);
       await readAbout(about);
       announce(status, '');
       return;
     }
     const characteristic = await service.getCharacteristic(TRANSFER);
-    if (!about && mode === 'time') throw new Error('Time sync requires GemaLight 6.5.0 or later.');
-    const { saved, skipped } = await upload(characteristic, entries, !!about && mode !== 'clear');
+    const { saved, skipped, timeSynced } = await upload(characteristic, entries, mode !== 'clear',
+      !about && !settings && mode === 'reminders');
     if (mode === 'time') {
       announce(syncStatus, 'Time synced.');
     } else if (mode === 'clear') {
@@ -344,7 +361,7 @@ async function syncCard(mode) {
       resetEditor();
       announce(syncStatus, 'Upcoming reminders cleared.');
     } else {
-      const summary = [about
+      const summary = [timeSynced
         ? (saved === 1 ? 'Time and 1 reminder synced.' : 'Time and {count} reminders synced.')
         : (saved === 1 ? '1 reminder synced. Clock unchanged.' : '{count} reminders synced. Clock unchanged.')];
       if (skipped) summary.push(skipped === 1 ? 'Skipped 1 past reminder.' : 'Skipped {skipped} past reminders.');
@@ -353,7 +370,7 @@ async function syncCard(mode) {
     await refreshAbout(about);
   } catch (error) {
     const message = error.name === 'NotFoundError'
-      ? 'No clock selected. Open REMINDER SYNC and try again.'
+      ? (device ? DISCOVERY_HELP : 'No clock selected. Open REMINDER SYNC and try again.')
       : error.name === 'NetworkError' || error.name === 'NotAllowedError'
         ? 'Bluetooth connection interrupted. Check the pairing prompt, then reopen REMINDER SYNC to try again.'
         : error.message;

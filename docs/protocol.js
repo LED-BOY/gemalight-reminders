@@ -104,14 +104,26 @@ function readReceipt(value) {
   return { status: value.getUint8(1), saved: value.getUint8(2), skipped: value.getUint8(3) };
 }
 
-async function sendPackets(characteristic, packets, expectedCount, storageError) {
+async function sendPackets(characteristic, packets, expectedCount, storageError, checkHeader = false) {
   // The first protected read triggers the system passkey prompt if required.
   const initial = readReceipt(await characteristic.readValue());
   if (initial.status === 2 || initial.status === 3) {
     throw new Error('The previous sync is finishing. Reopen REMINDER SYNC.');
   }
+  let legacy = false;
   for (const packet of packets()) {
     await characteristic.writeValueWithResponse(packet);
+    if (checkHeader && packet[0] === 1) {
+      // A 6.4 clock explicitly rejects the extended begin packet. Only retry
+      // that header, before any data or commit, never replay a saved list.
+      const response = readReceipt(await characteristic.readValue());
+      if (response.status === 4) {
+        await characteristic.writeValueWithResponse(packet.slice(0, 3));
+        legacy = true;
+      } else if (response.status !== 1) {
+        throw new Error('The clock rejected the sync data. Check the time and reminders and try again.');
+      }
+    }
   }
 
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -121,7 +133,7 @@ async function sendPackets(characteristic, packets, expectedCount, storageError)
         if (receipt.saved + receipt.skipped !== expectedCount) {
           throw new Error('The clock returned an unexpected reminder count. Reopen REMINDER SYNC and try again.');
         }
-        return receipt;
+        return { ...receipt, legacy };
       case 4: throw new Error('The clock rejected the sync data. Check the time and reminders and try again.');
       case 5: throw new Error(storageError);
       case 6: throw new Error('Set the date and time on the clock, then try again.');
@@ -131,9 +143,10 @@ async function sendPackets(characteristic, packets, expectedCount, storageError)
   throw new Error('The clock did not confirm receipt. Reopen REMINDER SYNC and try again.');
 }
 
-export function upload(characteristic, reminders, syncTime = false) {
-  return sendPackets(characteristic, () => syncPackets(reminders, syncTime ? currentWallTime() : null),
-    reminders?.length ?? 0, 'The clock could not save the reminders. Try again.');
+export async function upload(characteristic, reminders, syncTime = false, checkHeader = false) {
+  const { legacy, ...receipt } = await sendPackets(characteristic, () => syncPackets(reminders, syncTime ? currentWallTime() : null),
+    reminders?.length ?? 0, 'The clock could not save the reminders. Try again.', checkHeader && syncTime);
+  return { ...receipt, timeSynced: syncTime && !legacy };
 }
 
 export function saveNotificationSettings(characteristic, seconds, mode) {

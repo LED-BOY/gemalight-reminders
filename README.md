@@ -65,6 +65,11 @@ Each list sync replaces the clock's pending reminders and skips entries
 at or before its current time. Drafts stay in the browser and reminders are
 transferred directly to the clock over Bluetooth.
 
+If About or settings are missing after a firmware update, refresh the web app.
+If the problem continues, forget GemaLight in the phone or computer's Bluetooth
+settings. Reopen **REMINDER SYNC** and pair with the new code on the clock.
+This does not require a factory reset.
+
 ## Options and About
 
 **Options** saves English or Spanish in this browser independently of the

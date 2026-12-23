@@ -59,3 +59,22 @@ test('all static labels have Spanish translations and pairing uses the OLED PIN'
   }
   assert.doesNotMatch(html, /0000|r-card/i);
 });
+
+test('missing About still syncs time on 6.5 and only retries a rejected header on 6.4', async () => {
+  for (const legacy of [true, false]) {
+    const writes = [];
+    let status = 0;
+    const device = {
+      readValue: () => view(1, status, status === 3 ? 1 : 0, 0),
+      writeValueWithResponse(packet) {
+        writes.push([...packet]);
+        if (packet[0] === 1) status = legacy && packet.length === 7 ? 4 : 1;
+        if (packet[0] === 3) status = 3;
+      }
+    };
+    const result = await upload(device, [{ date: '2099-01-01', time: '12:00', message: 'Test' }], true, true);
+    assert.equal(result.timeSynced, !legacy);
+    assert.deepEqual(writes.filter(p => p[0] === 1).map(p => p.length), legacy ? [7, 3] : [7]);
+    assert.equal(writes.filter(p => p[0] === 3).length, 1);
+  }
+});
