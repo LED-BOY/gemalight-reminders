@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { archiveDue, currentWallTime, decodeState } from '../docs/reminder-state.js';
+import { BROWSER_CAPACITY, clockReminders, archiveDue, currentWallTime, decodeState } from '../docs/reminder-state.js';
 import { syncPackets, wallTime } from '../docs/protocol.js';
 
 const entry = (id, date = '2020-01-01', time = '12:00') => ({ id, date, time, message: `Message ${id}` });
@@ -28,10 +28,10 @@ test('repeated expiration checks do not duplicate history', () => {
   assert.equal(duplicate.history.length, 1);
 });
 
-test('legacy drafts migrate before applying the 16-upcoming capacity', () => {
-  const legacy = [...Array.from({ length: 12 }, (_, i) => entry(`past${i}`)), ...Array.from({ length: 16 }, (_, i) => entry(`future${i}`, '2099-01-01'))];
+test('legacy drafts migrate before applying the 25-upcoming capacity', () => {
+  const legacy = [...Array.from({ length: 12 }, (_, i) => entry(`past${i}`)), ...Array.from({ length: 25 }, (_, i) => entry(`future${i}`, '2099-01-01'))];
   const state = decodeState(JSON.stringify(legacy), true);
-  assert.equal(state.reminders.length, 16);
+  assert.equal(state.reminders.length, 25);
   assert.equal(state.history.length, 10);
 });
 
@@ -63,4 +63,18 @@ test('corrupt saved data is rejected instead of silently replacing it', () => {
   for (const value of ['broken', '{}', 'null', '{"reminders":[],"history":null}']) {
     assert.throws(() => decodeState(value));
   }
+});
+
+test('browser retains 25 drafts while Bluetooth sends the earliest 16', () => {
+  const reminders = Array.from({ length: 26 }, (_, i) =>
+    entry(String(i), '2099-01-01', '12:' + String(25 - i).padStart(2, '0')));
+  const state = decodeState(JSON.stringify({ reminders, history: [] }));
+  assert.equal(BROWSER_CAPACITY, 25);
+  assert.deepEqual(state.reminders, reminders.slice(0, 25));
+  const batch = clockReminders(state.reminders);
+  assert.deepEqual(batch, reminders.slice(9, 25).reverse());
+  assert.equal([...syncPackets(batch)][0][2], 16);
+  const next = archiveDue(state, wallTime('2099-01-01', '12:01'));
+  assert.equal(clockReminders(next.reminders).at(-1).time, '12:17');
+  assert.equal(state.reminders.length, 25);
 });

@@ -18,6 +18,11 @@ const spanish = {
   'Edit reminder': 'Editar recordatorio',
   'Save changes': 'Guardar cambios',
   'Cancel edit': 'Cancelar edición',
+  'Save up to 25 reminders in this browser. Each sync sends the next 16 to the clock. Sync again as reminders expire to send the rest.':
+    'Guarda hasta 25 recordatorios en este navegador. Cada sincronización envía los próximos 16 al reloj. Vuelve a sincronizar a medida que venzan para enviar el resto.',
+  'Browser only': 'Solo en el navegador',
+  'Browser only: {remaining}. Sync again as reminders expire.':
+    'Solo en el navegador: {remaining}. Vuelve a sincronizar a medida que venzan los recordatorios.',
   'Upcoming reminders': 'Próximos recordatorios',
   'History ({count})': 'Historial ({count})',
   'Last notification': 'Última notificación',

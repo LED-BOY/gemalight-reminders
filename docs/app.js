@@ -2,8 +2,8 @@ import {
   ABOUT, CAPACITY, SERVICE, SETTINGS, TRANSFER, currentWallTime, decodeCardInfo,
   decodeNotificationSettings, saveNotificationSettings, upload, validateReminder, wallTime
 } from './protocol.js?v=7';
-import { STORAGE_KEY, LEGACY_KEY, archiveDue, decodeState } from './reminder-state.js';
-import { normalizeLanguage, translate } from './i18n.js?v=5';
+import { BROWSER_CAPACITY, STORAGE_KEY, LEGACY_KEY, upcomingInOrder, clockReminders, archiveDue, decodeState } from './reminder-state.js?v=2';
+import { normalizeLanguage, translate } from './i18n.js?v=6';
 
 const editor = document.querySelector('#editor');
 const title = document.querySelector('#editor-title');
@@ -163,9 +163,9 @@ function remove(entry) {
 }
 
 function render() {
-  const ordered = [...reminders].sort((a, b) => wallTime(a.date, a.time) - wallTime(b.date, b.time));
+  const ordered = upcomingInOrder(reminders);
   list.replaceChildren();
-  for (const entry of ordered) {
+  for (const [index, entry] of ordered.entries()) {
     const item = document.createElement('li');
     const details = document.createElement('div');
     const name = document.createElement('strong');
@@ -175,6 +175,11 @@ function render() {
     when.dateTime = `${entry.date}T${entry.time}`;
     when.textContent = formatDate.format(wallTime(entry.date, entry.time) * 1000);
     details.append(name, when);
+    if (index >= CAPACITY) {
+      const note = document.createElement('small');
+      note.textContent = t('Browser only');
+      details.append(note);
+    }
     actions.className = 'actions';
     actions.append(button('Edit', entry, edit), button('Delete', entry, remove));
     item.append(details, actions);
@@ -182,9 +187,9 @@ function render() {
   }
   title.textContent = t(editing ? 'Edit reminder' : 'Add a reminder');
   save.textContent = t(editing ? 'Save changes' : 'Add reminder');
-  save.disabled = syncing || (!editing && reminders.length >= CAPACITY);
+  save.disabled = syncing || (!editing && reminders.length >= BROWSER_CAPACITY);
   cancel.hidden = !editing;
-  count.textContent = `${reminders.length} / ${CAPACITY}`;
+  count.textContent = `${reminders.length} / ${BROWSER_CAPACITY}`;
   empty.hidden = ordered.length > 0;
   latest.hidden = history.length === 0;
   if (history.length) {
@@ -228,7 +233,7 @@ editor.addEventListener('submit', event => {
   event.preventDefault();
   refreshPast();
   const currentId = editing;
-  if (syncing || (!currentId && reminders.length >= CAPACITY)) return;
+  if (syncing || (!currentId && reminders.length >= BROWSER_CAPACITY)) return;
   try {
     const value = validateReminder(dateInput.value, timeInput.value, messageInput.value);
     if (wallTime(value.date, value.time) <= currentWallTime()) {
@@ -308,7 +313,7 @@ async function syncCard(mode) {
   const status = readingAbout ? aboutStatus : settingsAction ? optionsStatus : syncStatus;
   const duration = Number(notificationDuration.value);
   // History and the highlighted last notification are never transferred.
-  const entries = mode === 'reminders' ? [...reminders] : mode === 'clear' ? [] : null;
+  const entries = mode === 'reminders' ? clockReminders(reminders) : mode === 'clear' ? [] : null;
   if (mode === 'reminders' && entries.length === 0) {
     announce(syncStatus, 'No upcoming reminders to sync.');
     return;
@@ -365,7 +370,9 @@ async function syncCard(mode) {
         ? (saved === 1 ? 'Time and 1 reminder synced.' : 'Time and {count} reminders synced.')
         : (saved === 1 ? '1 reminder synced. Clock unchanged.' : '{count} reminders synced. Clock unchanged.')];
       if (skipped) summary.push(skipped === 1 ? 'Skipped 1 past reminder.' : 'Skipped {skipped} past reminders.');
-      announce(syncStatus, summary, false, { count: saved, skipped });
+      const remaining = reminders.length - entries.length;
+      if (remaining > 0) summary.push('Browser only: {remaining}. Sync again as reminders expire.');
+      announce(syncStatus, summary, false, { count: saved, skipped, remaining });
     }
     await refreshAbout(about);
   } catch (error) {

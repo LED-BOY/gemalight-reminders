@@ -1,5 +1,15 @@
 import { CAPACITY, validateReminder, wallTime } from './protocol.js';
 
+export const BROWSER_CAPACITY = 25;
+
+export function upcomingInOrder(reminders) {
+  return [...reminders].sort((a, b) => wallTime(a.date, a.time) - wallTime(b.date, b.time));
+}
+
+export function clockReminders(reminders) {
+  return upcomingInOrder(reminders).slice(0, CAPACITY);
+}
+
 export const STORAGE_KEY = 'gemalight-reminders-v2';
 export const LEGACY_KEY = 'gemalight-reminders-v1';
 export const HISTORY_LIMIT = 10;
@@ -37,5 +47,5 @@ export function decodeState(value, legacy = false) {
     history: readEntries(legacy ? [] : parsed.history)
   };
   const archived = archiveDue(state);
-  return { ...archived, reminders: archived.reminders.slice(0, CAPACITY) };
+  return { ...archived, reminders: archived.reminders.slice(0, BROWSER_CAPACITY) };
 }

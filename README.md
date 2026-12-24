@@ -39,6 +39,8 @@ This setting applies to the main clock's date line.
 
 ## Sync reminders
 
+Save up to 25 reminders in this browser. Each sync sends the next 16 to the clock. Sync again as reminders expire to send the rest. Entries labeled **Browser only** will not alert on the clock until transferred. A time-only sync leaves the clock’s reminder list unchanged.
+
 1. Open the web app in **Chrome on Android** or **Chrome or Edge on a
    compatible computer**. Sync requires a nearby Bluetooth-capable computer or
    phone. Safari and Firefox can display the editor and require a compatible
