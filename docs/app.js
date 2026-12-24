@@ -1,9 +1,9 @@
 import {
   ABOUT, CAPACITY, SERVICE, SETTINGS, TRANSFER, currentWallTime, decodeCardInfo,
   decodeNotificationSettings, saveNotificationSettings, upload, validateReminder, wallTime
-} from './protocol.js?v=7';
-import { BROWSER_CAPACITY, STORAGE_KEY, LEGACY_KEY, upcomingInOrder, clockReminders, archiveDue, decodeState } from './reminder-state.js?v=2';
-import { normalizeLanguage, translate } from './i18n.js?v=6';
+} from './protocol.js?v=8';
+import { BROWSER_CAPACITY, STORAGE_KEY, LEGACY_KEY, upcomingInOrder, clockReminders, archiveDue, decodeState } from './reminder-state.js?v=3';
+import { normalizeLanguage, translate } from './i18n.js?v=7';
 
 const editor = document.querySelector('#editor');
 const title = document.querySelector('#editor-title');
@@ -56,6 +56,7 @@ const staticLabels = Array.from(document.querySelectorAll('[data-i18n]'),
 const announcements = new Map();
 
 let reminders = [];
+let clockCapacity = CAPACITY;
 let history = [];
 let editing = null;
 let syncing = false;
@@ -175,7 +176,7 @@ function render() {
     when.dateTime = `${entry.date}T${entry.time}`;
     when.textContent = formatDate.format(wallTime(entry.date, entry.time) * 1000);
     details.append(name, when);
-    if (index >= CAPACITY) {
+    if (index >= clockCapacity) {
       const note = document.createElement('small');
       note.textContent = t('Browser only');
       details.append(note);
@@ -356,7 +357,7 @@ async function syncCard(mode) {
       return;
     }
     const characteristic = await service.getCharacteristic(TRANSFER);
-    const { saved, skipped, timeSynced } = await upload(characteristic, entries, mode !== 'clear',
+    const { saved, skipped, timeSynced, capacity } = await upload(characteristic, entries, mode !== 'clear',
       !about && !settings && mode === 'reminders');
     if (mode === 'time') {
       announce(syncStatus, 'Time synced.');
@@ -370,7 +371,8 @@ async function syncCard(mode) {
         ? (saved === 1 ? 'Time and 1 reminder synced.' : 'Time and {count} reminders synced.')
         : (saved === 1 ? '1 reminder synced. Clock unchanged.' : '{count} reminders synced. Clock unchanged.')];
       if (skipped) summary.push(skipped === 1 ? 'Skipped 1 past reminder.' : 'Skipped {skipped} past reminders.');
-      const remaining = reminders.length - entries.length;
+      clockCapacity = capacity;
+      const remaining = reminders.length - saved - skipped;
       if (remaining > 0) summary.push('Browser only: {remaining}. Sync again as reminders expire.');
       announce(syncStatus, summary, false, { count: saved, skipped, remaining });
     }

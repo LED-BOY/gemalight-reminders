@@ -1,6 +1,6 @@
-import { CAPACITY, validateReminder, wallTime } from './protocol.js';
+import { CAPACITY, validateReminder, wallTime } from './protocol.js?v=8';
 
-export const BROWSER_CAPACITY = 25;
+export const BROWSER_CAPACITY = CAPACITY;
 
 export function upcomingInOrder(reminders) {
   return [...reminders].sort((a, b) => wallTime(a.date, a.time) - wallTime(b.date, b.time));

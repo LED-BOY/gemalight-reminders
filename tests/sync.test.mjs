@@ -78,3 +78,28 @@ test('missing About still syncs time on 6.5 and only retries a rejected header o
     assert.equal(writes.filter(p => p[0] === 3).length, 1);
   }
 });
+
+test('capacity negotiation sends 25 full records or 16 to legacy clocks', async () => {
+  const entries = Array.from({ length: 25 }, (_, i) => ({
+    date: '2099-01-01', time: '12:' + String(i).padStart(2, '0'), message: String(i).padStart(32, 'X')
+  }));
+  for (const limit of [16, 25]) {
+    const device = transfer(limit);
+    device.readValue = () => device.writes.length ? view(1, 3, limit, 0) : view(1, 0, limit === 25 ? 25 : 0, 0);
+    const result = await upload(device, entries, true);
+    assert.equal(result.capacity, limit);
+    assert.equal(result.saved, limit);
+    assert.equal(device.writes[0][2], limit);
+    assert.deepEqual(device.writes.at(-1), [3]);
+    const bytes = [];
+    for (const packet of device.writes.slice(1, -1)) {
+      assert.ok(packet.length <= 20);
+      assert.equal(packet[1] + 256 * packet[2], bytes.length);
+      bytes.push(...packet.slice(3));
+    }
+    assert.equal(bytes.length, limit * 36);
+    assert.equal(String.fromCharCode(...bytes.slice(-32)), entries[limit - 1].message);
+    assert.equal(entries.length, 25);
+  }
+  assert.throws(() => [...syncPackets([...entries, entries[0]])]);
+});

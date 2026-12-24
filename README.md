@@ -39,7 +39,7 @@ This setting applies to the main clock's date line.
 
 ## Sync reminders
 
-Save up to 25 reminders in this browser. Each sync sends the next 16 to the clock. Sync again as reminders expire to send the rest. Entries labeled **Browser only** will not alert on the clock until transferred. A time-only sync leaves the clock’s reminder list unchanged.
+Save and sync up to 25 reminders. Older clocks receive the next 16. Sync again as reminders expire to send the rest. Multiboard 6.5.1 advertises 25 slots. Compact 6.5.0 supports 16. Entries labeled **Browser only** will not alert on the clock until transferred. A time-only sync leaves the clock’s reminder list unchanged.
 
 1. Open the web app in **Chrome on Android** or **Chrome or Edge on a
    compatible computer**. Sync requires a nearby Bluetooth-capable computer or

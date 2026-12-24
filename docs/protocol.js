@@ -1,4 +1,5 @@
-export const CAPACITY = 16;
+export const CAPACITY = 25;
+const LEGACY_CAPACITY = 16;
 export const MESSAGE_LENGTH = 32;
 export const SERVICE = '58eaee40-09b4-46c8-b23a-cd8af52c0210';
 export const TRANSFER = '58eaee40-09b4-46c8-b23a-cd8af52c0211';
@@ -104,9 +105,9 @@ function readReceipt(value) {
   return { status: value.getUint8(1), saved: value.getUint8(2), skipped: value.getUint8(3) };
 }
 
-async function sendPackets(characteristic, packets, expectedCount, storageError, checkHeader = false) {
+async function sendPackets(characteristic, packets, expectedCount, storageError, checkHeader = false, receiptAtStart = null) {
   // The first protected read triggers the system passkey prompt if required.
-  const initial = readReceipt(await characteristic.readValue());
+  const initial = receiptAtStart ?? readReceipt(await characteristic.readValue());
   if (initial.status === 2 || initial.status === 3) {
     throw new Error('The previous sync is finishing. Reopen REMINDER SYNC.');
   }
@@ -144,9 +145,14 @@ async function sendPackets(characteristic, packets, expectedCount, storageError,
 }
 
 export async function upload(characteristic, reminders, syncTime = false, checkHeader = false) {
-  const { legacy, ...receipt } = await sendPackets(characteristic, () => syncPackets(reminders, syncTime ? currentWallTime() : null),
-    reminders?.length ?? 0, 'The clock could not save the reminders. Try again.', checkHeader && syncTime);
-  return { ...receipt, timeSynced: syncTime && !legacy };
+  // Updated clocks advertise their limit in the idle receipt's unused saved byte.
+  const initial = readReceipt(await characteristic.readValue());
+  const capacity = initial.status === 0 && initial.saved === CAPACITY ? CAPACITY : LEGACY_CAPACITY;
+  if (reminders?.length > CAPACITY) throw new Error(`The clock holds up to ${CAPACITY} reminders.`);
+  const batch = reminders === null ? null : reminders.slice(0, capacity);
+  const { legacy, ...receipt } = await sendPackets(characteristic, () => syncPackets(batch, syncTime ? currentWallTime() : null),
+    batch?.length ?? 0, 'The clock could not save the reminders. Try again.', checkHeader && syncTime, initial);
+  return { ...receipt, capacity, timeSynced: syncTime && !legacy };
 }
 
 export function saveNotificationSettings(characteristic, seconds, mode) {

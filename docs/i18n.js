@@ -18,8 +18,8 @@ const spanish = {
   'Edit reminder': 'Editar recordatorio',
   'Save changes': 'Guardar cambios',
   'Cancel edit': 'Cancelar edición',
-  'Save up to 25 reminders in this browser. Each sync sends the next 16 to the clock. Sync again as reminders expire to send the rest.':
-    'Guarda hasta 25 recordatorios en este navegador. Cada sincronización envía los próximos 16 al reloj. Vuelve a sincronizar a medida que venzan para enviar el resto.',
+  'Save and sync up to 25 reminders. Older clocks receive the next 16. Sync again as reminders expire to send the rest.':
+    'Guarda y sincroniza hasta 25 recordatorios. Los relojes anteriores reciben los próximos 16. Vuelve a sincronizar a medida que venzan para enviar el resto.',
   'Browser only': 'Solo en el navegador',
   'Browser only: {remaining}. Sync again as reminders expire.':
     'Solo en el navegador: {remaining}. Vuelve a sincronizar a medida que venzan los recordatorios.',
@@ -112,7 +112,7 @@ const spanish = {
   'Choose a valid date and time between 2020 and 2099.': 'Elige una fecha y una hora válidas entre 2020 y 2099.',
   'Use 1 to 32 printable ASCII characters.': 'Usa de 1 a 32 caracteres ASCII imprimibles.',
   'Set this phone or computer’s date between 2020 and 2099.': 'Ajusta la fecha del teléfono o equipo a un año entre 2020 y 2099.',
-  'The clock holds up to 16 reminders.': 'GemaLight admite hasta 16 recordatorios.',
+  'The clock holds up to 25 reminders.': 'GemaLight admite hasta 25 recordatorios.',
   'This clock uses an incompatible About format.': 'El reloj usa un formato de información incompatible.',
   'The clock returned invalid device information.': 'GemaLight devolvió datos del dispositivo no válidos.',
   'This device uses an incompatible reminder protocol.': 'Este dispositivo usa un protocolo de recordatorios incompatible.',

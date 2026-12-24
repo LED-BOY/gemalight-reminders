@@ -65,16 +65,16 @@ test('corrupt saved data is rejected instead of silently replacing it', () => {
   }
 });
 
-test('browser retains 25 drafts while Bluetooth sends the earliest 16', () => {
+test('browser retains 25 drafts while Bluetooth sends the earliest 25', () => {
   const reminders = Array.from({ length: 26 }, (_, i) =>
     entry(String(i), '2099-01-01', '12:' + String(25 - i).padStart(2, '0')));
   const state = decodeState(JSON.stringify({ reminders, history: [] }));
   assert.equal(BROWSER_CAPACITY, 25);
   assert.deepEqual(state.reminders, reminders.slice(0, 25));
   const batch = clockReminders(state.reminders);
-  assert.deepEqual(batch, reminders.slice(9, 25).reverse());
-  assert.equal([...syncPackets(batch)][0][2], 16);
+  assert.deepEqual(batch, reminders.slice(0, 25).reverse());
+  assert.equal([...syncPackets(batch)][0][2], 25);
   const next = archiveDue(state, wallTime('2099-01-01', '12:01'));
-  assert.equal(clockReminders(next.reminders).at(-1).time, '12:17');
+  assert.equal(clockReminders(next.reminders).at(0).time, '12:02');
   assert.equal(state.reminders.length, 25);
 });
